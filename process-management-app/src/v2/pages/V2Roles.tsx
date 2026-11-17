@@ -20,7 +20,7 @@ import { page_limit } from '../../constants';
 import RefreshButton from '../../components/RefreshButton';
 import { useSnackbar } from 'notistack';
 import DisplaySnackbar from '../../utils/DisplaySnackbar';
-import { screens } from '../../utils/Constants';
+import { screens, dashboardOptions } from '../../utils/Constants';
 import V2PageShell from '../components/V2PageShell';
 import V2Drawer from '../components/V2Drawer';
 import { V2TableRowStyled } from '../components/v2Table';
@@ -45,6 +45,7 @@ export default function V2Roles() {
 
   const [roleName, setRoleName] = useState("");
   const [roleCode, setRoleCode] = useState("");
+  const [dashboard, setDashboard] = useState("None");
   const [selectedRole, setSelectedRole] = useState<any>(null);
   const [selectedPermissions, setSelectedPermissions] = useState<any[]>([]);
   const [pageNo, setPageNo] = useState(1);
@@ -114,11 +115,12 @@ export default function V2Roles() {
       return;
     }
     if (selectedRole) {
-      dispatch(updateRole({ id: selectedRole.id, role_name: roleName, role_code: roleCode, screens: selectedPermissions })).unwrap().then(() => {
+      dispatch(updateRole({ id: selectedRole.id, role_name: roleName, role_code: roleCode, screens: selectedPermissions, dashboard })).unwrap().then(() => {
         setCreateDialog(false);
         DisplaySnackbar('Role updated successfully', 'success', enqueueSnackbar);
         setRoleName("");
         setRoleCode("");
+        setDashboard("None");
         setSelectedPermissions([]);
         setSelectedScreens([]);
         setSelectedRole("");
@@ -127,11 +129,12 @@ export default function V2Roles() {
         DisplaySnackbar(err.message, 'error', enqueueSnackbar);
       });
     } else {
-      dispatch(createNewRole({ role_name: roleName, role_code: roleCode, screens: selectedPermissions })).unwrap().then(() => {
+      dispatch(createNewRole({ role_name: roleName, role_code: roleCode, screens: selectedPermissions, dashboard })).unwrap().then(() => {
         setCreateDialog(false);
         DisplaySnackbar('Role created successfully', 'success', enqueueSnackbar);
         setRoleName("");
         setRoleCode("");
+        setDashboard("None");
         setSelectedPermissions([]);
         setSelectedScreens([]);
         dispatch(fetchRoles());
@@ -161,6 +164,7 @@ export default function V2Roles() {
             <Button variant="contained" startIcon={<Add />} size="small" onClick={() => {
               setRoleName("");
               setRoleCode("");
+              setDashboard("None");
               setSelectedRole(null);
               setSelectedPermissions([]);
               setSelectedScreens([]);
@@ -178,6 +182,7 @@ export default function V2Roles() {
                   <TableCell>Role Code</TableCell>
                   <TableCell>Role Name</TableCell>
                   <TableCell>Screens</TableCell>
+                  <TableCell>Dashboard</TableCell>
                   <TableCell></TableCell>
                   <TableCell></TableCell>
                 </TableRow>
@@ -188,10 +193,12 @@ export default function V2Roles() {
                     <TableCell>{row.role_code}</TableCell>
                     <TableCell>{row.role_name}</TableCell>
                     <TableCell>{row.screens.map((sc: any) => sc.name).join(" , ")}</TableCell>
+                    <TableCell>{(row as any).dashboard || 'None'}</TableCell>
                     <TableCell><MdOutlineEdit style={{ cursor: 'pointer' }} onClick={() => {
                       setSelectedRole(row);
                       setRoleName(row.role_name || "");
                       setRoleCode(row.role_code || "");
+                      setDashboard((row as any).dashboard || "None");
                       setSelectedScreens(row.screens.map((item: any) => item.screen));
                       setSelectedPermissions(row.screens.map((item: any) => ({
                         name: item.name,
@@ -206,7 +213,7 @@ export default function V2Roles() {
                     }} /></TableCell>
                   </V2TableRowStyled>
                 )) : <TableRow key={0}>
-                  <TableCell colSpan={4} align='center'>No Data</TableCell>
+                  <TableCell colSpan={5} align='center'>No Data</TableCell>
                 </TableRow>}
               </TableBody>
             </Table>
@@ -234,6 +241,20 @@ export default function V2Roles() {
             </Grid2>
             <Grid2 size={{ xs: 6 }}>
               <TextField fullWidth label="Role Code" value={roleCode} disabled={selectedRole} onChange={(e) => setRoleCode(e.target.value)} />
+            </Grid2>
+            <Grid2 size={{ xs: 6 }}>
+              <FormControl fullWidth size="small">
+                <InputLabel>Map Dashboard</InputLabel>
+                <Select
+                  value={dashboard}
+                  label="Map Dashboard"
+                  onChange={(e) => setDashboard(e.target.value as string)}
+                >
+                  {dashboardOptions.map((item) => (
+                    <MenuItem key={item} value={item}>{item}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
             </Grid2>
             <Grid2 size={{ xs: 12 }}>
               <FormControl fullWidth size="small">

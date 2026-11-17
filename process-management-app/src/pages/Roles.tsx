@@ -23,7 +23,7 @@ import RefreshButton from '../components/RefreshButton';
 import { useSnackbar } from 'notistack';
 import DisplaySnackbar from '../utils/DisplaySnackbar';
 import loader from '../assets/image/loader.gif'
-import { screens } from '../utils/Constants';
+import { screens, dashboardOptions } from '../utils/Constants';
 
 export default function Roles() {
   const dispatch = useAppDispatch()
@@ -39,6 +39,7 @@ export default function Roles() {
 
   const [roleName, setRoleName] = useState("")
   const [roleCode, setRoleCode] = useState("")
+  const [dashboard, setDashboard] = useState("None")
   const [selectedRole, setSelectedRole] = useState<any>(null);
   const [selectedPermissions, setSelectedPermissions] = useState<any[]>([]);
   const [pageNo, setPageNo] = useState(1)
@@ -147,12 +148,14 @@ export default function Roles() {
         id: selectedRole.id,
         role_name: roleName,
         role_code: roleCode,
-        screens: selectedPermissions
+        screens: selectedPermissions,
+        dashboard
       })).unwrap().then((res) => {
         setCreateDialog(false)
         DisplaySnackbar('Role updated successfully', 'success', enqueueSnackbar)
         setRoleName("")
         setRoleCode("")
+        setDashboard("None")
         setSelectedPermissions([]);
         setSelectedScreens([]);
         setSelectedRole("")
@@ -164,12 +167,14 @@ export default function Roles() {
       dispatch(createNewRole({
         role_name: roleName,
         role_code: roleCode,
-        screens: selectedPermissions
+        screens: selectedPermissions,
+        dashboard
       })).unwrap().then((res) => {
         setCreateDialog(false)
         DisplaySnackbar('Role created successfully', 'success', enqueueSnackbar)
         setRoleName("")
         setRoleCode("")
+        setDashboard("None")
         setSelectedPermissions([]);
         setSelectedScreens([]);
         dispatch(fetchRoles())
@@ -215,6 +220,7 @@ export default function Roles() {
             <Button variant="contained" startIcon={<Add />} size="small" onClick={() => {
               setRoleName("")
               setRoleCode("")
+              setDashboard("None")
               setSelectedRole(null)
               setSelectedPermissions([]);
               setSelectedScreens([]);
@@ -232,6 +238,7 @@ export default function Roles() {
                   <TableCell>Role Code</TableCell>
                   <TableCell>Role Name</TableCell>
                   <TableCell>Screens</TableCell>
+                  <TableCell>Dashboard</TableCell>
                   <TableCell></TableCell>
                   <TableCell></TableCell>
                 </TableRow>
@@ -242,12 +249,14 @@ export default function Roles() {
                     <TableCell>{row.role_code}</TableCell>
                     <TableCell>{row.role_name}</TableCell>
                     <TableCell>{row.screens.map((sc: any) => sc.name).join(" , ")}</TableCell>
+                    <TableCell>{(row as any).dashboard || 'None'}</TableCell>
                     <TableCell><MdOutlineEdit onClick={() => {
                       setSelectedRole(row);
 
                       // Role Name
                       setRoleName(row.role_name || "");
                       setRoleCode(row.role_code || "");
+                      setDashboard((row as any).dashboard || "None");
 
                       // Selected Screens
                       setSelectedScreens(
@@ -271,7 +280,7 @@ export default function Roles() {
                     }} /></TableCell>
                   </TableRowStyled>
                 )) : <TableRow key={0}>
-                  <TableCell colSpan={4} align='center'>No Data</TableCell>
+                  <TableCell colSpan={5} align='center'>No Data</TableCell>
                 </TableRow>}
               </TableBody>
             </Table>
@@ -331,6 +340,23 @@ export default function Roles() {
                   setRoleCode(e.target.value);
                 }}
               />
+            </Grid2>
+
+            <Grid2 size={{ xs: 6 }}>
+              <FormControl fullWidth size="small">
+                <InputLabel>Map Dashboard</InputLabel>
+                <Select
+                  value={dashboard}
+                  label="Map Dashboard"
+                  onChange={(e: SelectChangeEvent) => {
+                    setDashboard(e.target.value);
+                  }}
+                >
+                  {dashboardOptions.map((item) => (
+                    <MenuItem key={item} value={item}>{item}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
             </Grid2>
 
             <Grid2 size={{ xs: 12 }}>

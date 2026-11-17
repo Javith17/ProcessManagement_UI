@@ -21,7 +21,7 @@ import AcceptBODeliveryDialog from '../components/AcceptBODeliveryDialog';
 import { dashboardColors, enquiryStatusColors, orderStatusColors, assemblyStatusColors } from '../components/dashboardColors';
 import { nav_operations_dashboard, TableRowStyled } from '../constants';
 import { useAppDispatch } from '../hooks/redux-hooks';
-import { getRole, SuperAdminRole, AdminRole, StoreRole, EngineerRole, FollowupRole } from '../utils/Permissions';
+import { getDashboardType, DashboardSuperAdmin, DashboardAdmin, DashboardStore, DashboardEngineer, DashboardFollowup } from '../utils/Permissions';
 import DisplaySnackbar from '../utils/DisplaySnackbar';
 import { fetchEmployeeAttendanceList, fetchEnquiries, fetchLeaveRequestList } from '../slices/adminSlice';
 import { fetchOrdersList, fetchOrdersDetail, movePartToAssembly, moveBoughtoutToAssembly } from '../slices/quotationSlice';
@@ -116,10 +116,10 @@ export default function OperationsDashboard() {
     const dispatch = useAppDispatch();
     const navigate = useNavigate();
     const { enqueueSnackbar } = useSnackbar();
-    const [currentRole, setCurrentRole] = useState<string>();
+    const [currentDashboard, setCurrentDashboard] = useState<string>();
 
     useEffect(() => {
-        setCurrentRole(getRole());
+        setCurrentDashboard(getDashboardType());
     }, []);
 
     // ---- Super Admin state ----
@@ -179,7 +179,7 @@ export default function OperationsDashboard() {
     const [engineerOrders, setEngineerOrders] = useState<any[]>([]);
 
     const refreshRef = React.useRef(0);
-    const handleRefresh = () => { refreshRef.current += 1; setCurrentRole((r) => r); };
+    const handleRefresh = () => { refreshRef.current += 1; setCurrentDashboard((d) => d); };
 
     // For every order shown on a progress board, pull its sub/main/section-assembly
     // item statuses (no bulk endpoint exists for these — one call per assembly type per order).
@@ -196,9 +196,9 @@ export default function OperationsDashboard() {
     };
 
     useEffect(() => {
-        if (!currentRole) return;
+        if (!currentDashboard) return;
 
-        if (currentRole === SuperAdminRole) {
+        if (currentDashboard === DashboardSuperAdmin) {
             Promise.all(ENQUIRY_STATUSES.map((s) =>
                 dispatch(fetchEnquiries({ status: s })).unwrap().then((res: any): [string, any[]] => [s, res?.list || []])
             )).then((entries) => setEnquiriesByStatus(Object.fromEntries(entries)));
@@ -219,7 +219,7 @@ export default function OperationsDashboard() {
             dispatch(fetchPartsInStores({})).unwrap().then((res: any) => setLowStockParts(res?.list || []));
         }
 
-        if (currentRole === AdminRole) {
+        if (currentDashboard === DashboardAdmin) {
             dispatch(fetchEnquiries({ status: 'In Progress' })).unwrap().then((res: any) => setEnquiriesByStatus({ 'In Progress': res?.list || [] }));
             dispatch(fetchVendorsWithPendingPayment({})).unwrap().then((res: any) => setVendorDues(res?.list || []));
             dispatch(fetchPendingPaymentBOs({})).unwrap().then((res: any) => setSupplierDues(res?.list || []));
@@ -227,14 +227,14 @@ export default function OperationsDashboard() {
             dispatch(fetchEmployeeAttendanceList({ attendance_date: moment().format('YYYY-MM-DD') })).unwrap().then((res: any) => setTodaysAttendance(res?.list || []));
         }
 
-        if (currentRole === FollowupRole) {
+        if (currentDashboard === DashboardFollowup) {
             dispatch(fetchEnquiries({ status: 'In Progress' })).unwrap().then((res: any) => {
                 const uid = currentUserId();
                 setFollowupEnquiries((res?.list || []).filter((e: any) => e.level2_user?.id === uid));
             });
         }
 
-        if (currentRole === StoreRole) {
+        if (currentDashboard === DashboardStore) {
             dispatch(fetchPendingDeliveryParts({})).unwrap().then((res: any) => setStoresPendingParts(res || []));
             dispatch(fetchPendingDeliveryBOs({})).unwrap().then((res: any) => setStoresPendingBOs(res || []));
             dispatch(fetchPartsInStores({})).unwrap().then((res: any) => setStoresParts(res?.list || []));
@@ -244,7 +244,7 @@ export default function OperationsDashboard() {
             });
         }
 
-        if (currentRole === EngineerRole) {
+        if (currentDashboard === DashboardEngineer) {
             dispatch(fetchOrdersList({ search_list: ['In-Progress'] })).unwrap().then((res: any) => {
                 setEngineerOrders(res || []);
                 loadAssemblyItems(res || []);
@@ -252,7 +252,7 @@ export default function OperationsDashboard() {
             dispatch(fetchDashboardDetail()).unwrap().then((res: any) => setDashboardDetail(res || {}));
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [currentRole, refreshRef.current]);
+    }, [currentDashboard, refreshRef.current]);
 
     const openOrderDialog = (order: any) => setOrderDialog({ open: true, order });
     const closeOrderDialog = () => setOrderDialog({ open: false });
@@ -1072,7 +1072,7 @@ export default function OperationsDashboard() {
         </Box>
     );
 
-    const knownRoles = [SuperAdminRole, AdminRole, FollowupRole, StoreRole, EngineerRole];
+    const knownDashboards = [DashboardSuperAdmin, DashboardAdmin, DashboardFollowup, DashboardStore, DashboardEngineer];
 
     return (
         <Box sx={{ display: 'flex', direction: 'column' }}>
@@ -1083,12 +1083,12 @@ export default function OperationsDashboard() {
                     <RefreshButton onClick={handleRefresh} />
                 </Box>
 
-                {currentRole === SuperAdminRole && renderSuperAdminSection()}
-                {currentRole === AdminRole && renderAdminSection()}
-                {currentRole === FollowupRole && renderFollowupSection()}
-                {currentRole === StoreRole && renderStoresSection()}
-                {currentRole === EngineerRole && renderEngineerSection()}
-                {currentRole && !knownRoles.includes(currentRole) && renderNoDashboardFallback()}
+                {currentDashboard === DashboardSuperAdmin && renderSuperAdminSection()}
+                {currentDashboard === DashboardAdmin && renderAdminSection()}
+                {currentDashboard === DashboardFollowup && renderFollowupSection()}
+                {currentDashboard === DashboardStore && renderStoresSection()}
+                {currentDashboard === DashboardEngineer && renderEngineerSection()}
+                {currentDashboard && !knownDashboards.includes(currentDashboard) && renderNoDashboardFallback()}
             </Box>
             {renderOrderDialog()}
             {renderOrderDetailsPopup()}
