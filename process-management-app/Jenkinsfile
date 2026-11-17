@@ -1,0 +1,39 @@
+// Jenkinsfile for ProcessManagement_UI
+// Place at the ROOT of https://github.com/Javith17/ProcessManagement_UI
+// (next to the process-management-app folder, not inside it).
+// Runs on every push to main (GitHub webhook) and deploys on the same VPS.
+
+pipeline {
+    agent any
+
+    triggers {
+        githubPush()                 // fired by the GitHub webhook -> https://<jenkins>/github-webhook/
+        // pollSCM('H/2 * * * *')    // use this instead if Jenkins is not reachable from the internet
+    }
+
+    environment {
+        DEPLOY_USER = 'root'         // the Linux user that owns the UI clone / nginx web root
+    }
+
+    options {
+        disableConcurrentBuilds()
+        timeout(time: 25, unit: 'MINUTES')   // CRA builds are slow on small VPSs
+        buildDiscarder(logRotator(numToKeepStr: '30'))
+        timestamps()
+    }
+
+    stages {
+        stage('Deploy UI') {
+            when { expression { env.GIT_BRANCH == null || env.GIT_BRANCH.endsWith('/main') || env.GIT_BRANCH == 'main' } }
+            steps {
+                echo "Deploying ${env.GIT_COMMIT}"
+                sh 'sudo -n -H -u "$DEPLOY_USER" /opt/deploy/deploy-ui.sh "$GIT_COMMIT"'
+            }
+        }
+    }
+
+    post {
+        success { echo "UI deployed: ${env.GIT_COMMIT}" }
+        failure { echo 'UI deploy FAILED. The live site was not touched unless the failure happened during the publish step.' }
+    }
+}
