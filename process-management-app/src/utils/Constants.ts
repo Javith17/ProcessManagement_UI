@@ -185,5 +185,14 @@ export const screens = [
       "view",
       "edit"
     ]
+  },
+  {
+    "name": "Dashboard Builder",
+    "type": "home",
+    "screen": "dashboardBuilder",
+    "actions": [
+      "view",
+      "edit"
+    ]
   }
 ]

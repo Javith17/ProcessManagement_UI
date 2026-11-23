@@ -31,3 +31,9 @@ export const DashboardFollowup = 'Followup';
 export const DashboardStore = 'Store';
 export const DashboardEngineer = 'Engineer';
 export const DashboardNone = 'None';
+
+// A role's `dashboard` value can also reference a custom dashboard built in the Dashboard
+// Builder screen, stored as `custom:<customDashboardId>` instead of one of the fixed values above.
+export const DashboardCustomPrefix = 'custom:';
+export const isCustomDashboard = (dashboard?: string) => !!dashboard && dashboard.startsWith(DashboardCustomPrefix);
+export const customDashboardId = (dashboard?: string) => dashboard?.slice(DashboardCustomPrefix.length);

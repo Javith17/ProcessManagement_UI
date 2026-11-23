@@ -28,7 +28,7 @@ import { FiCpu } from "react-icons/fi";
 import { PiHandArrowDownBold } from "react-icons/pi";
 import { SiApplearcade } from "react-icons/si";
 import { VscTypeHierarchySub } from "react-icons/vsc";
-import { MdSpaceDashboard } from "react-icons/md";
+import { MdSpaceDashboard, MdDashboardCustomize } from "react-icons/md";
 import { useNavigate } from 'react-router-dom';
 import { getPermission } from '../../utils/Permissions';
 import { logout } from '../../slices/authSlice';
@@ -58,6 +58,7 @@ const menuIcons: { name: string; icon: JSX.Element }[] = [
   { name: 'quotations', icon: <HiOutlineClipboardDocumentList /> },
   { name: 'assembly', icon: <FaStroopwafel /> },
   { name: 'orders', icon: <LuBoxes /> },
+  { name: 'dashboardBuilder', icon: <MdDashboardCustomize /> },
 ];
 
 // Visual reskin of pages/SidebarNav.tsx. Same permission-driven menu
@@ -189,6 +190,7 @@ export default function V2SidebarNav(props: { currentPage?: string }) {
           else if (screen === 'attendance') navigate('/v2/attendance');
           else if (screen === 'leave_request') navigate('/v2/leave-request');
           else if (screen === 'enquiry') navigate('/v2/enquiries');
+          else if (screen === 'dashboardBuilder') navigate('/v2/dashboard-builder');
         })}
 
         <Divider sx={{ borderColor: v2Colors.sidebarLine, mt: 1 }} />

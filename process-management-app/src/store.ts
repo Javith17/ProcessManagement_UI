@@ -5,6 +5,7 @@ import machineReducer from './slices/machineSlice'
 import quotationReducer from './slices/quotationSlice'
 import assemblyReducer from './slices/assemblySlice'
 import dashboardReducer from './slices/dashboardSlice'
+import customDashboardReducer from './slices/customDashboardSlice'
 
 const store = configureStore({
     reducer: {
@@ -13,7 +14,8 @@ const store = configureStore({
         machine: machineReducer,
         quotation: quotationReducer,
         assembly: assemblyReducer,
-        dashboard: dashboardReducer
+        dashboard: dashboardReducer,
+        customDashboard: customDashboardReducer
     }
 })
 

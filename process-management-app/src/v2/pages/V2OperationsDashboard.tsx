@@ -21,7 +21,10 @@ import AcceptPartDeliveryDialog from '../../components/AcceptPartDeliveryDialog'
 import AcceptBODeliveryDialog from '../../components/AcceptBODeliveryDialog';
 import { enquiryStatusColors, orderStatusColors } from '../../components/dashboardColors';
 import { useAppDispatch } from '../../hooks/redux-hooks';
-import { getDashboardType, DashboardSuperAdmin, DashboardAdmin, DashboardStore, DashboardEngineer, DashboardFollowup } from '../../utils/Permissions';
+import { getDashboardType, DashboardSuperAdmin, DashboardAdmin, DashboardStore, DashboardEngineer, DashboardFollowup, isCustomDashboard, customDashboardId } from '../../utils/Permissions';
+import { fetchCustomDashboardById } from '../../slices/customDashboardSlice';
+import CustomDashboardGrid, { CustomDashboardGridItem } from '../../components/CustomDashboardGrid';
+import { getWidget } from '../../widgets/widgetRegistry';
 import DisplaySnackbar from '../../utils/DisplaySnackbar';
 import { fetchEmployeeAttendanceList, fetchEnquiries, fetchLeaveRequestList } from '../../slices/adminSlice';
 import { fetchOrdersList, fetchOrdersDetail, movePartToAssembly, moveBoughtoutToAssembly } from '../../slices/quotationSlice';
@@ -178,6 +181,9 @@ export default function V2OperationsDashboard() {
     // ---- Engineer state ----
     const [engineerOrders, setEngineerOrders] = useState<any[]>([]);
 
+    // ---- Custom dashboard state ----
+    const [customDashboardWidgets, setCustomDashboardWidgets] = useState<CustomDashboardGridItem[]>([]);
+
     const refreshRef = React.useRef(0);
     const handleRefresh = () => { refreshRef.current += 1; setCurrentDashboard((d) => d); };
 
@@ -250,6 +256,14 @@ export default function V2OperationsDashboard() {
                 loadAssemblyItems(res || []);
             });
             dispatch(fetchDashboardDetail()).unwrap().then((res: any) => setDashboardDetail(res || {}));
+        }
+
+        // Custom dashboards don't hand-pick thunks here — each placed widget fetches its own
+        // data on mount, this effect only needs to resolve which widgets were saved.
+        if (isCustomDashboard(currentDashboard)) {
+            dispatch(fetchCustomDashboardById(customDashboardId(currentDashboard) as string)).unwrap()
+                .then((res: any) => setCustomDashboardWidgets(res?.customDashboard?.widgets || []))
+                .catch(() => setCustomDashboardWidgets([]));
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [currentDashboard, refreshRef.current]);
@@ -1027,6 +1041,24 @@ export default function V2OperationsDashboard() {
         );
     };
 
+    const renderCustomDashboardSection = () => {
+        if (customDashboardWidgets.length === 0) {
+            return <Typography variant="body2" color="text.secondary">This dashboard has no widgets configured.</Typography>;
+        }
+        return (
+            <CustomDashboardGrid
+                items={customDashboardWidgets}
+                editable={false}
+                renderItem={(item) => {
+                    const def = getWidget(item.widgetKey);
+                    if (!def) return null;
+                    const Widget = def.Component;
+                    return <Widget />;
+                }}
+            />
+        );
+    };
+
     const renderNoDashboardFallback = () => (
         <Box sx={{ textAlign: 'center', mt: 8 }}>
             <Typography variant="h6" color="text.secondary">No dashboard configured for your role.</Typography>
@@ -1048,7 +1080,8 @@ export default function V2OperationsDashboard() {
             {currentDashboard === DashboardFollowup && renderFollowupSection()}
             {currentDashboard === DashboardStore && renderStoresSection()}
             {currentDashboard === DashboardEngineer && renderEngineerSection()}
-            {currentDashboard && !knownDashboards.includes(currentDashboard) && renderNoDashboardFallback()}
+            {isCustomDashboard(currentDashboard) && renderCustomDashboardSection()}
+            {currentDashboard && !knownDashboards.includes(currentDashboard) && !isCustomDashboard(currentDashboard) && renderNoDashboardFallback()}
 
             {renderOrderDrawer()}
             {renderOrderDetailsPopup()}

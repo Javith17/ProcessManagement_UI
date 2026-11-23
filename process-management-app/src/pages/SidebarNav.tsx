@@ -44,7 +44,7 @@ import { getPermission, getPermissionScreens } from '../utils/Permissions';
 import { logout } from '../slices/authSlice';
 import { useAppDispatch } from '../hooks/redux-hooks';
 import { FaStroopwafel } from "react-icons/fa";
-import { MdSpaceDashboard } from "react-icons/md";
+import { MdSpaceDashboard, MdDashboardCustomize } from "react-icons/md";
 
 const drawerWidth = 240;
 
@@ -218,6 +218,10 @@ export default function SidebarNav(props: {currentPage?: string}) {
     {
       name: 'orders',
       icon: <LuBoxes />
+    },
+    {
+      name: 'dashboardBuilder',
+      icon: <MdDashboardCustomize />
     }
   ])
 
@@ -315,6 +319,8 @@ export default function SidebarNav(props: {currentPage?: string}) {
                     navigate("/leave-request")
                   }else if(hs.screen == "enquiry") {
                     navigate("/enquiries");
+                  }else if(hs.screen == "dashboardBuilder") {
+                    navigate("/dashboard-builder");
                   }
                 }} >
                     <ListItemButton

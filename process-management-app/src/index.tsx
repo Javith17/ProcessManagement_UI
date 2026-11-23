@@ -6,6 +6,8 @@ import { Provider } from 'react-redux';
 import store from './store';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import '@coreui/coreui/dist/css/coreui.min.css'
+import 'react-grid-layout/css/styles.css';
+import 'react-resizable/css/styles.css';
 import { ThemeOptions } from '@mui/material/styles';
 import { ThemeProvider } from '@mui/system';
 import theme from './theme'

@@ -24,6 +24,8 @@ import { useSnackbar } from 'notistack';
 import DisplaySnackbar from '../utils/DisplaySnackbar';
 import loader from '../assets/image/loader.gif'
 import { screens, dashboardOptions } from '../utils/Constants';
+import { fetchCustomDashboards } from '../slices/customDashboardSlice';
+import { isCustomDashboard, customDashboardId } from '../utils/Permissions';
 
 export default function Roles() {
   const dispatch = useAppDispatch()
@@ -32,6 +34,15 @@ export default function Roles() {
   const { roles, status } = useAppSelector(
     (state) => state.admin
   );
+
+  const { customDashboards } = useAppSelector(
+    (state) => state.customDashboard
+  );
+
+  const displayDashboardLabel = (dashboard?: string) => {
+    if (!isCustomDashboard(dashboard)) return dashboard || 'None';
+    return customDashboards.list.find((cd: any) => cd.id === customDashboardId(dashboard))?.name || dashboard;
+  };
 
   const [searchText, setSearchText] = useState("")
   const [createDialog, setCreateDialog] = useState(false)
@@ -51,6 +62,7 @@ export default function Roles() {
 
   useEffect(() => {
     dispatch(fetchRoles({ limit: page_limit, page: pageNo })).unwrap()
+    dispatch(fetchCustomDashboards({}))
   }, [dispatch])
 
   const handleSearch = () => {
@@ -249,7 +261,7 @@ export default function Roles() {
                     <TableCell>{row.role_code}</TableCell>
                     <TableCell>{row.role_name}</TableCell>
                     <TableCell>{row.screens.map((sc: any) => sc.name).join(" , ")}</TableCell>
-                    <TableCell>{(row as any).dashboard || 'None'}</TableCell>
+                    <TableCell>{displayDashboardLabel((row as any).dashboard)}</TableCell>
                     <TableCell><MdOutlineEdit onClick={() => {
                       setSelectedRole(row);
 
@@ -354,6 +366,10 @@ export default function Roles() {
                 >
                   {dashboardOptions.map((item) => (
                     <MenuItem key={item} value={item}>{item}</MenuItem>
+                  ))}
+                  {customDashboards.list.length > 0 && <MenuItem disabled divider>Custom Dashboards</MenuItem>}
+                  {customDashboards.list.map((cd: any) => (
+                    <MenuItem key={cd.id} value={`custom:${cd.id}`}>{cd.name}</MenuItem>
                   ))}
                 </Select>
               </FormControl>

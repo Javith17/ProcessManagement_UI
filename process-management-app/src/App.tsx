@@ -38,6 +38,8 @@ import Stores from './pages/Stores';
 import Assembly from './pages/Assembly';
 import NewDashboard from './pages/NewDashboard';
 import OperationsDashboard from './pages/OperationsDashboard';
+import DashboardBuilderList from './pages/DashboardBuilderList';
+import DashboardBuilderEditor from './pages/DashboardBuilderEditor';
 import Enquiry from './pages/Enquiry';
 import Attendance from './pages/Attendance';
 import LeaveRequest from './pages/LeaveRequest';
@@ -79,6 +81,8 @@ import V2Assembly from './v2/pages/V2Assembly';
 import V2Orders from './v2/pages/V2Orders';
 import V2OrderDetail from './v2/pages/V2OrderDetail';
 import V2OperationsDashboard from './v2/pages/V2OperationsDashboard';
+import V2DashboardBuilderList from './v2/pages/V2DashboardBuilderList';
+import V2DashboardBuilderEditor from './v2/pages/V2DashboardBuilderEditor';
 import V2Enquiry from './v2/pages/V2Enquiry';
 import V2VendorAcceptance from './v2/pages/V2VendorAcceptance';
 import V2SupplierAcceptance from './v2/pages/V2SupplierAcceptance';
@@ -95,6 +99,8 @@ function App() {
         <Route element={<ProtectedLayout />}>
           <Route path="/" element={<OperationsDashboard />} />
           <Route path="/operations-dashboard" element={<OperationsDashboard />} />
+          <Route path="/dashboard-builder" element={<DashboardBuilderList />} />
+          <Route path="/dashboard-builder/edit" element={<DashboardBuilderEditor />} />
           <Route path="/old-dashboard" element={<NewDashboard />} />
           <Route path="/users" element={<Users />} />
           <Route path="/roles" element={<Roles />} />
@@ -140,6 +146,8 @@ function App() {
           <Route element={<V2ProtectedLayout />}>
             <Route index element={<V2OperationsDashboard />} />
             <Route path="operations-dashboard" element={<V2OperationsDashboard />} />
+            <Route path="dashboard-builder" element={<V2DashboardBuilderList />} />
+            <Route path="dashboard-builder/edit" element={<V2DashboardBuilderEditor />} />
             <Route path="old-dashboard" element={<V2Dashboard />} />
             <Route path="users" element={<V2Users />} />
             <Route path="roles" element={<V2Roles />} />
