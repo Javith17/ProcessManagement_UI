@@ -44,7 +44,7 @@ import { getPermission, getPermissionScreens } from '../utils/Permissions';
 import { logout } from '../slices/authSlice';
 import { useAppDispatch } from '../hooks/redux-hooks';
 import { FaStroopwafel } from "react-icons/fa";
-import { MdSpaceDashboard, MdDashboardCustomize } from "react-icons/md";
+import { MdSpaceDashboard, MdDashboardCustomize, MdCategory, MdOutlineAccountBalanceWallet, MdOutlineReceiptLong } from "react-icons/md";
 
 const drawerWidth = 240;
 
@@ -142,6 +142,7 @@ export default function SidebarNav(props: {currentPage?: string}) {
   const [vendorScreens, setVendorScreens] = useState<any[]>()
   const [partScreens, setPartScreens] = useState<any[]>()
   const [orderScreens, setOrderScreens] = useState<any[]>()
+  const [financeScreens, setFinanceScreens] = useState<any[]>()
   const [menuIcons, setMenuIcons] = useState([
     {
       name: 'dashboard',
@@ -222,6 +223,18 @@ export default function SidebarNav(props: {currentPage?: string}) {
     {
       name: 'dashboardBuilder',
       icon: <MdDashboardCustomize />
+    },
+    {
+      name: 'financeCategories',
+      icon: <MdCategory />
+    },
+    {
+      name: 'financeBudgetCaps',
+      icon: <MdOutlineAccountBalanceWallet />
+    },
+    {
+      name: 'financeTransactions',
+      icon: <MdOutlineReceiptLong />
     }
   ])
 
@@ -242,13 +255,14 @@ export default function SidebarNav(props: {currentPage?: string}) {
         setVendorScreens(permission.filter((p:any) => p.type == "vendor"))
         setPartScreens(permission.filter((p:any) => p.type == "part"))
         setOrderScreens(permission.filter((p:any) => p.type == "order"))
+        setFinanceScreens(permission.filter((p:any) => p.type == "finance"))
       }
     }
   },[])
 
   useEffect(() => {
     activeItemRef.current?.scrollIntoView({ block: 'nearest' })
-  }, [homeScreens, vendorScreens, partScreens, orderScreens])
+  }, [homeScreens, vendorScreens, partScreens, orderScreens, financeScreens])
 
   return (
     <Box sx={{ display: 'flex' }}>
@@ -584,9 +598,82 @@ export default function SidebarNav(props: {currentPage?: string}) {
             </ListItem>
           ))}
         </List>
-        
+
         <Divider />
-        
+
+        <List>
+          {financeScreens?.map((hs:any) => (
+            <ListItem key={hs.screen} ref={menuData == hs.screen ? activeItemRef : undefined} disablePadding sx={{ display: 'block' }} onClick={()=>{
+              setMenuData(hs.screen)
+                if(hs.screen == "financeCategories"){
+                  navigate("/finance/categories")
+                }else if(hs.screen == "financeBudgetCaps"){
+                  navigate("/finance/budget-caps")
+                }else if(hs.screen == "financeTransactions"){
+                  navigate("/finance/transactions")
+                }
+            }} >
+                <ListItemButton
+                  sx={[
+                    {
+                      height: 40,
+                      minHeight: 28,
+                      px: 2.5,
+                      backgroundColor: menuData == hs.screen ? primaryColor : 'white',
+                      ":hover":{
+                        backgroundColor: menuData == hs.screen ? primaryColor : navHoverBackground,
+                      }
+                    },
+                    open
+                      ? {
+                          justifyContent: 'initial',
+                        }
+                      : {
+                          justifyContent: 'center',
+                        },
+                  ]}
+                >
+                  <ListItemIcon
+                    sx={[
+                      {
+                        minWidth: 0,
+                        justifyContent: 'center',
+                        backgroundColor: menuData == hs.screen ? primaryColor : 'white',
+                        color: menuData == hs.screen ? 'white' : navIconColor,
+                        ":hover":{
+                          backgroundColor: menuData == hs.screen ? primaryColor : navHoverBackground,
+                        }
+                      },
+                      open
+                        ? {
+                            mr: 3,
+                          }
+                        : {
+                            mr: 'auto',
+                          },
+                    ]}
+                  >
+                    {menuIcons.find((mi:any) => mi.name == hs.screen)?.icon}
+                  </ListItemIcon>
+                  <ListItemText
+                    primary={hs.name}
+                    sx={[{color: menuData == hs.screen ? 'white' : navTextColor},
+                      open
+                        ? {
+                            opacity: 1,
+                          }
+                        : {
+                            opacity: 0,
+                          },
+                    ]}
+                  />
+                </ListItemButton>
+            </ListItem>
+          ))}
+        </List>
+
+        <Divider />
+
         <List>
           {['Logout'].map((text, index) => (
             <ListItem key={text} disablePadding sx={{ display: 'block' }} onClick={()=>{

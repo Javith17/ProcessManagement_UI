@@ -28,7 +28,7 @@ import { FiCpu } from "react-icons/fi";
 import { PiHandArrowDownBold } from "react-icons/pi";
 import { SiApplearcade } from "react-icons/si";
 import { VscTypeHierarchySub } from "react-icons/vsc";
-import { MdSpaceDashboard, MdDashboardCustomize } from "react-icons/md";
+import { MdSpaceDashboard, MdDashboardCustomize, MdCategory, MdOutlineAccountBalanceWallet, MdOutlineReceiptLong } from "react-icons/md";
 import { useNavigate } from 'react-router-dom';
 import { getPermission } from '../../utils/Permissions';
 import { logout } from '../../slices/authSlice';
@@ -59,6 +59,9 @@ const menuIcons: { name: string; icon: JSX.Element }[] = [
   { name: 'assembly', icon: <FaStroopwafel /> },
   { name: 'orders', icon: <LuBoxes /> },
   { name: 'dashboardBuilder', icon: <MdDashboardCustomize /> },
+  { name: 'financeCategories', icon: <MdCategory /> },
+  { name: 'financeBudgetCaps', icon: <MdOutlineAccountBalanceWallet /> },
+  { name: 'financeTransactions', icon: <MdOutlineReceiptLong /> },
 ];
 
 // Visual reskin of pages/SidebarNav.tsx. Same permission-driven menu
@@ -74,6 +77,7 @@ export default function V2SidebarNav(props: { currentPage?: string }) {
   const [vendorScreens, setVendorScreens] = useState<any[]>();
   const [partScreens, setPartScreens] = useState<any[]>();
   const [orderScreens, setOrderScreens] = useState<any[]>();
+  const [financeScreens, setFinanceScreens] = useState<any[]>();
   const activeItemRef = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
@@ -83,12 +87,13 @@ export default function V2SidebarNav(props: { currentPage?: string }) {
       setVendorScreens(permission.filter((p: any) => p.type === 'vendor'));
       setPartScreens(permission.filter((p: any) => p.type === 'part'));
       setOrderScreens(permission.filter((p: any) => p.type === 'order'));
+      setFinanceScreens(permission.filter((p: any) => p.type === 'finance'));
     }
   }, []);
 
   useEffect(() => {
     activeItemRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [homeScreens, vendorScreens, partScreens, orderScreens]);
+  }, [homeScreens, vendorScreens, partScreens, orderScreens, financeScreens]);
 
   const handleDrawerClose = () => {
     // Intentional no-op, matching pages/SidebarNav.tsx's DrawerHeader chevron
@@ -217,6 +222,14 @@ export default function V2SidebarNav(props: { currentPage?: string }) {
           if (screen === 'quotations') navigate('/v2/quotations');
           else if (screen === 'orders') navigate('/v2/orders', { state: { type: 'order' } });
           else if (screen === 'assembly') navigate('/v2/orders', { state: { type: 'assembly' } });
+        })}
+
+        <Divider sx={{ borderColor: v2Colors.sidebarLine, mt: 1 }} />
+
+        {renderGroup('Finance', financeScreens, (screen) => {
+          if (screen === 'financeCategories') navigate('/v2/finance/categories');
+          else if (screen === 'financeBudgetCaps') navigate('/v2/finance/budget-caps');
+          else if (screen === 'financeTransactions') navigate('/v2/finance/transactions');
         })}
 
         <Divider sx={{ borderColor: v2Colors.sidebarLine, mt: 1 }} />
