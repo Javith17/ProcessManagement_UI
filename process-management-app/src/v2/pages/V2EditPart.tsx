@@ -59,6 +59,7 @@ export default function V2EditPart() {
     const [showVendorDialog, setShowVendorDialog] = useState(false)
     const [editVendor, setEditVendor] = useState(false)
     const [showMachineDialog, setMachineDialog] = useState(false)
+    const [tempSelectedMachineNames, setTempSelectedMachineNames] = useState<Array<string>>([])
     const [removeMachineDialog, setRemoveMachineDialog] = useState({
         dialog: false,
         machineId: '',
@@ -197,31 +198,24 @@ export default function V2EditPart() {
         if (Object.keys(validationErrors).length === 0) {
             if (selectedType.length == 0) {
                 DisplaySnackbar('Category is required', 'error', enqueueSnackbar)
-            } else if (selectedMachines.length == 0) {
-                DisplaySnackbar('Machine is required', 'error', enqueueSnackbar)
             } else {
-                let vendorCheck = partProcess.filter((p) => !partVendor.some((v) => p.id == v.process_id))
-                if (vendorCheck.length > 0) {
-                    DisplaySnackbar('Vendor is required for Process', 'error', enqueueSnackbar)
-                } else {
-                    dispatch(updatePart({
-                        update_type: 'edit',
-                        update_type_entity: 'part_detail',
-                        part_id: state?.id,
-                        part_name: formData.name,
-                        part_code: formData.part_code,
-                        available_qty: formData.available_qty,
-                        minimum_stock_qty: formData.minimum_stock_qty,
-                        is_machine: selectedType.includes('Machine'),
-                        is_spare: selectedType.includes('Spares'),
-                        is_spm: selectedType.includes('SPM'),
-                        machines: selectedMachines.map((machine: any) => machines.find((m: any) => m.machine_name == machine).id)
-                    })).unwrap().then((res) => {
-                        DisplaySnackbar(res.message, res.message.includes('success') ? 'success' : 'error', enqueueSnackbar)
-                    }).catch((err) => {
-                        DisplaySnackbar(err.message, 'error', enqueueSnackbar)
-                    })
-                }
+                dispatch(updatePart({
+                    update_type: 'edit',
+                    update_type_entity: 'part_detail',
+                    part_id: state?.id,
+                    part_name: formData.name,
+                    part_code: formData.part_code,
+                    available_qty: formData.available_qty,
+                    minimum_stock_qty: formData.minimum_stock_qty,
+                    is_machine: selectedType.includes('Machine'),
+                    is_spare: selectedType.includes('Spares'),
+                    is_spm: selectedType.includes('SPM'),
+                    machines: selectedMachines.map((machine: any) => machines.find((m: any) => m.machine_name == machine).id)
+                })).unwrap().then((res) => {
+                    DisplaySnackbar(res.message, res.message.includes('success') ? 'success' : 'error', enqueueSnackbar)
+                }).catch((err) => {
+                    DisplaySnackbar(err.message, 'error', enqueueSnackbar)
+                })
             }
         } else {
             setErrors(validationErrors);
@@ -477,6 +471,7 @@ export default function V2EditPart() {
                 </Box>
                 <Button variant="outlined" size="small" startIcon={<Add />}
                     onClick={() => {
+                        setTempSelectedMachineNames([])
                         setMachineDialog(true)
                     }}>
                     Add Machine
@@ -856,35 +851,64 @@ export default function V2EditPart() {
 
             <V2Drawer
                 open={showMachineDialog}
-                onClose={() => setMachineDialog(false)}
-                title="Select Machine"
-                actions={<Button variant='text' onClick={() => {
+                onClose={() => {
                     setMachineDialog(false)
-                }} sx={{ color: v2Colors.primary }}>Cancel</Button>}
+                    setTempSelectedMachineNames([])
+                }}
+                title="Select Machine"
+                actions={<>
+                    <Button variant='text' onClick={() => {
+                        setMachineDialog(false)
+                        setTempSelectedMachineNames([])
+                    }} sx={{ color: v2Colors.primary }}>Cancel</Button>
+                    <Button variant="contained" color="secondary" disabled={tempSelectedMachineNames.length == 0}
+                        onClick={() => {
+                            const toAdd = machines.filter((m: any) => tempSelectedMachineNames.includes(m.machine_name))
+                            Promise.allSettled(toAdd.map((value: any) => dispatch(updatePart({
+                                update_type: 'edit',
+                                update_type_entity: 'part_machine_add',
+                                part_id: state?.id,
+                                id: value.id
+                            })).unwrap())).then((results) => {
+                                const added: string[] = []
+                                results.forEach((result, index) => {
+                                    if (result.status === 'fulfilled') {
+                                        added.push(toAdd[index].machine_name)
+                                    }
+                                })
+                                if (added.length > 0) {
+                                    setSelectedMachines([...selectedMachines, ...added])
+                                }
+                                const failed = results.length - added.length
+                                DisplaySnackbar(
+                                    failed == 0 ? 'Machine(s) added successfully' : `${added.length} added, ${failed} failed`,
+                                    failed == 0 ? 'success' : 'error',
+                                    enqueueSnackbar
+                                )
+                            })
+                            setTempSelectedMachineNames([])
+                            setMachineDialog(false)
+                        }}>
+                        {tempSelectedMachineNames.length > 0 ? `Add (${tempSelectedMachineNames.length})` : 'Add'}
+                    </Button>
+                </>}
             >
                     <List sx={{ bgcolor: 'background.paper' }}>
                         {machines.map((value) => {
                             if (selectedMachines.filter((f) => f == value.machine_name).length == 0) {
                                 const labelId = `checkbox-list-label-${value.id}`;
+                                const checked = tempSelectedMachineNames.includes(value.machine_name)
                                 return (
                                     <ListItem
-                                        key={value}
+                                        key={value.id}
                                         disablePadding
                                         onClick={() => {
-                                            setMachineDialog(false)
-                                            dispatch(updatePart({
-                                                update_type: 'edit',
-                                                update_type_entity: 'part_machine_add',
-                                                part_id: state?.id,
-                                                id: value.id
-                                            })).unwrap().then((res) => {
-                                                DisplaySnackbar(res.message, res.message.includes('success') ? 'success' : 'error', enqueueSnackbar)
-                                                setSelectedMachines([...selectedMachines, value.machine_name])
-                                            }).catch((err) => {
-                                                DisplaySnackbar(err.message, 'error', enqueueSnackbar)
-                                            })
+                                            setTempSelectedMachineNames(checked
+                                                ? tempSelectedMachineNames.filter((name) => name !== value.machine_name)
+                                                : [...tempSelectedMachineNames, value.machine_name])
                                         }}>
                                         <ListItemButton role={undefined} dense>
+                                            <Checkbox edge="start" checked={checked} tabIndex={-1} disableRipple />
                                             <ListItemText id={labelId} primary={value.machine_name} />
                                         </ListItemButton>
                                     </ListItem>

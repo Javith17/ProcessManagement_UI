@@ -26,7 +26,6 @@ export const nav_logout='Logout'
 export const nav_operations_dashboard='operationsDashboard'
 export const nav_dashboard_builder='dashboardBuilder'
 export const nav_finance_categories='financeCategories'
-export const nav_finance_budget_caps='financeBudgetCaps'
 export const nav_finance_transactions='financeTransactions'
 
 export const ORDERS_CATEGORY_NAME='Orders'

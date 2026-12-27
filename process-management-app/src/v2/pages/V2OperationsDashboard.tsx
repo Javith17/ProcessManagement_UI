@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, Grid2, Typography, Table, TableBody, TableCell, TableHead, TableRow, Chip, Button, TextField } from '@mui/material';
+import { Box, Grid2, Typography, Table, TableBody, TableCell, TableHead, TableRow, Chip, Button, TextField, Dialog, DialogTitle, DialogContent, DialogActions, FormControl, InputLabel, Select, MenuItem } from '@mui/material';
 import { MdOutlineRemoveRedEye } from 'react-icons/md';
 import { useSnackbar } from 'notistack';
 import moment from 'moment';
@@ -30,7 +30,7 @@ import { fetchEmployeeAttendanceList, fetchEnquiries, fetchLeaveRequestList } fr
 import { fetchOrdersList, fetchOrdersDetail, movePartToAssembly, moveBoughtoutToAssembly } from '../../slices/quotationSlice';
 import {
     fetchDashboardDetail, fetchOrderParts, fetchPartsInStores, fetchPendingDeliveryBOs, fetchPendingDeliveryParts,
-    fetchPendingPaymentBOs, fetchVendorsWithPendingPayment,
+    fetchPendingPaymentBOs, fetchVendorsWithPendingPayment, recordBoughtoutPayment,
 } from '../../slices/dashboardSlice';
 import { getMachineMainAssembly, getMachineSectionAssembly, getMachineSubAssembly } from '../../slices/assemblySlice';
 
@@ -97,11 +97,12 @@ function buildVendorDueBuckets(vendorDues: any[]): { label: string, value: numbe
     return vendorDues.map((v) => ({ label: v.name, value: Number(v.pending_payment) || 0 }));
 }
 
+function supplierDuesWithPendingAmount(supplierDues: any[]): any[] {
+    return supplierDues.map((s) => ({ ...s, pending_amount: Math.max(0, (Number(s.cost) || 0) - (Number(s.paid_amount) || 0)) }));
+}
+
 function buildSupplierDueBuckets(supplierDues: any[]): { label: string, value: number }[] {
-    return bucketSumByField(
-        supplierDues.map((s) => ({ ...s, pending_amount: Math.max(0, (Number(s.cost) || 0) - (Number(s.paid_amount) || 0)) })),
-        'supplier_name', 'pending_amount'
-    );
+    return bucketSumByField(supplierDuesWithPendingAmount(supplierDues), 'supplier_name', 'pending_amount');
 }
 
 function assemblyStageIndex(items?: AssemblyItems): number {
@@ -141,6 +142,9 @@ export default function V2OperationsDashboard() {
 
     const [vendorDues, setVendorDues] = useState<any[]>([]);
     const [supplierDues, setSupplierDues] = useState<any[]>([]);
+    const [activeSupplierDue, setActiveSupplierDue] = useState<string | null>(null);
+    const [pendingPaymentItem, setPendingPaymentItem] = useState<any>();
+    const [updatePaymentDialog, setUpdatePaymentDialog] = useState(false);
     const [lowStockParts, setLowStockParts] = useState<any[]>([]);
 
     // ---- Admin state ----
@@ -186,6 +190,31 @@ export default function V2OperationsDashboard() {
 
     const refreshRef = React.useRef(0);
     const handleRefresh = () => { refreshRef.current += 1; setCurrentDashboard((d) => d); };
+
+    const handleRecordSupplierPayment = () => {
+        dispatch(recordBoughtoutPayment({
+            production_boughtout_id: pendingPaymentItem.id,
+            remarks: pendingPaymentItem.paymentRemarks,
+            mode: pendingPaymentItem.mode,
+            paid_amount: Number(pendingPaymentItem.paidAmount) || 0
+        })).unwrap().then((res: any) => {
+            if (res?.message?.includes('success')) {
+                DisplaySnackbar(res.message, 'success', enqueueSnackbar)
+                setSupplierDues(
+                    res.balance <= 0
+                        ? supplierDues.filter((od: any) => od.id != pendingPaymentItem.id)
+                        : supplierDues.map((od: any) => (od.id == pendingPaymentItem.id) ? {
+                            ...od,
+                            paid_amount: (Number(od.paid_amount) || 0) + (Number(pendingPaymentItem.paidAmount) || 0)
+                        } : od)
+                )
+                setUpdatePaymentDialog(false)
+                setPendingPaymentItem({})
+            } else {
+                DisplaySnackbar('Unable to record payment', 'error', enqueueSnackbar)
+            }
+        })
+    };
 
     // For every order shown on a progress board, pull its sub/main/section-assembly
     // item statuses (no bulk endpoint exists for these — one call per assembly type per order).
@@ -481,6 +510,7 @@ export default function V2OperationsDashboard() {
         const filteredEnquiries = activeEnquiryStatus ? (enquiriesByStatus[activeEnquiryStatus] || []) : inProgressEnquiries;
         const filteredOrders = activeOrderStatus ? allOrders.filter((o) => o.status === activeOrderStatus) : inProgressOrders;
         const filteredSupplierBOs = activeSupplierBO ? pendingBOs.filter((b) => b.bo_supplier_name === activeSupplierBO) : [];
+        const filteredSupplierDues = activeSupplierDue ? supplierDuesWithPendingAmount(supplierDues).filter((s) => s.supplier_name === activeSupplierDue) : [];
 
         return (
             <>
@@ -607,7 +637,26 @@ export default function V2OperationsDashboard() {
                     </Grid2>
                     <Grid2 size={{ xs: 12, md: 6 }}>
                         <V2Panel title="Pending amount — suppliers">
-                            <BucketTable data={supplierDueBuckets} labelHeader="Supplier" valueHeader="Pending Amount" valueFormatter={(v) => `₹${v}`} />
+                            <BucketTable data={supplierDueBuckets} labelHeader="Supplier" valueHeader="Pending Amount" valueFormatter={(v) => `₹${v}`}
+                                activeLabel={activeSupplierDue} onRowClick={(l) => setActiveSupplierDue(activeSupplierDue === l ? null : l)} />
+                            {activeSupplierDue && (
+                                <Table size="small" sx={{ mt: 1 }}>
+                                    <TableBody>
+                                        {filteredSupplierDues.map((s, i) => (
+                                            <TableRow key={i}>
+                                                <TableCell>{s.bought_out_name}</TableCell>
+                                                <TableCell align="right">₹{s.pending_amount}</TableCell>
+                                                <TableCell style={{ cursor: 'pointer' }}>
+                                                    <V2Badge variant="action" label="Pay" onClick={() => {
+                                                        setPendingPaymentItem(s)
+                                                        setUpdatePaymentDialog(true)
+                                                    }} />
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            )}
                         </V2Panel>
                     </Grid2>
                 </Grid2>
@@ -624,6 +673,7 @@ export default function V2OperationsDashboard() {
         const supplierDueBuckets = buildSupplierDueBuckets(supplierDues);
         const vendorDueTotal = vendorDueBuckets.reduce((s, b) => s + b.value, 0);
         const supplierDueTotal = supplierDueBuckets.reduce((s, b) => s + b.value, 0);
+        const filteredSupplierDues = activeSupplierDue ? supplierDuesWithPendingAmount(supplierDues).filter((s) => s.supplier_name === activeSupplierDue) : [];
         const presentCount = todaysAttendance.filter((a) => a.status === 'Present').length;
         const leaveCount = todaysAttendance.filter((a) => a.status === 'Leave').length;
         const absentCount = todaysAttendance.filter((a) => a.status === 'Absent').length;
@@ -722,7 +772,26 @@ export default function V2OperationsDashboard() {
                     <Grid2 size={{ xs: 12, md: 6 }}>
                         <V2Panel title="Pending amount — suppliers">
                             <Box id="admin-supplier-dues-section" />
-                            <BucketTable data={supplierDueBuckets} labelHeader="Supplier" valueHeader="Pending Amount" valueFormatter={(v) => `₹${v}`} />
+                            <BucketTable data={supplierDueBuckets} labelHeader="Supplier" valueHeader="Pending Amount" valueFormatter={(v) => `₹${v}`}
+                                activeLabel={activeSupplierDue} onRowClick={(l) => setActiveSupplierDue(activeSupplierDue === l ? null : l)} />
+                            {activeSupplierDue && (
+                                <Table size="small" sx={{ mt: 1 }}>
+                                    <TableBody>
+                                        {filteredSupplierDues.map((s, i) => (
+                                            <TableRow key={i}>
+                                                <TableCell>{s.bought_out_name}</TableCell>
+                                                <TableCell align="right">₹{s.pending_amount}</TableCell>
+                                                <TableCell style={{ cursor: 'pointer' }}>
+                                                    <V2Badge variant="action" label="Pay" onClick={() => {
+                                                        setPendingPaymentItem(s)
+                                                        setUpdatePaymentDialog(true)
+                                                    }} />
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            )}
                         </V2Panel>
                     </Grid2>
                 </Grid2>
@@ -1085,6 +1154,77 @@ export default function V2OperationsDashboard() {
 
             {renderOrderDrawer()}
             {renderOrderDetailsPopup()}
+
+            {/* Dialog to update boughtout/supplier payment */}
+            <Dialog
+                PaperProps={{ sx: { width: '100%', maxWidth: '30vw!important' } }}
+                open={updatePaymentDialog}
+                onClose={(event, reason) => {
+                    if (reason == 'backdropClick') return
+                    setUpdatePaymentDialog(false)
+                }}>
+                <DialogTitle sx={{ fontSize: '14px' }}>Update Payment status for {pendingPaymentItem?.supplier_name}</DialogTitle>
+                <DialogContent>
+                    <TextField
+                        size='small'
+                        variant="outlined"
+                        fullWidth
+                        disabled
+                        label="Balance Pending"
+                        sx={{ mt: 1 }}
+                        value={Math.max(0, (Number(pendingPaymentItem?.cost) || 0) - (Number(pendingPaymentItem?.paid_amount) || 0))}
+                    />
+                    <TextField
+                        size='small'
+                        variant="outlined"
+                        fullWidth
+                        type="number"
+                        label="Paid Amount"
+                        name="paid_amount"
+                        sx={{ mt: 2 }}
+                        value={pendingPaymentItem?.paidAmount ? pendingPaymentItem?.paidAmount : ""}
+                        onChange={(e: any) => {
+                            setPendingPaymentItem({ ...pendingPaymentItem, paidAmount: e.target.value })
+                        }}
+                    />
+                    <FormControl fullWidth size='small' sx={{ mt: 2 }}>
+                        <InputLabel>Mode of Payment</InputLabel>
+                        <Select
+                            label="Mode of Payment"
+                            value={pendingPaymentItem?.mode ? pendingPaymentItem?.mode : "Cash"}
+                            onChange={(e: any) => {
+                                setPendingPaymentItem({ ...pendingPaymentItem, mode: e.target.value })
+                            }}
+                        >
+                            <MenuItem value="Cash">Cash</MenuItem>
+                            <MenuItem value="Bank Transfer">Bank Transfer</MenuItem>
+                            <MenuItem value="UPI">UPI</MenuItem>
+                            <MenuItem value="Cheque">Cheque</MenuItem>
+                        </Select>
+                    </FormControl>
+                    <TextField
+                        size='small'
+                        variant="outlined"
+                        fullWidth
+                        label="Payment Remarks"
+                        multiline
+                        rows={4}
+                        name="remarks"
+                        sx={{ mt: 2 }}
+                        value={pendingPaymentItem?.paymentRemarks ? pendingPaymentItem?.paymentRemarks : ""}
+                        onChange={(e: any) => {
+                            setPendingPaymentItem({ ...pendingPaymentItem, paymentRemarks: e.target.value })
+                        }}
+                    />
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => {
+                        setUpdatePaymentDialog(false)
+                        setPendingPaymentItem({})
+                    }} sx={{ color: v2Colors.primary }}>Cancel</Button>
+                    <Button variant="contained" onClick={handleRecordSupplierPayment}>Pay</Button>
+                </DialogActions>
+            </Dialog>
         </V2PageShell>
     );
 }

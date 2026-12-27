@@ -9,7 +9,7 @@ import Paper from '@mui/material/Paper';
 import { useAppDispatch, useAppSelector } from '../../hooks/redux-hooks';
 import { useEffect } from 'react';
 import { deleteVendor, fetchVendorDetail, fetchVendors, makeVendorPayment } from '../../slices/adminSlice';
-import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, Grid2, InputAdornment, InputLabel, MenuItem, Pagination, Select, TextField, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, FormLabel, Grid2, InputAdornment, InputLabel, MenuItem, Pagination, Radio, RadioGroup, FormControlLabel, Select, TextField, Typography } from '@mui/material';
 import { Add, Search } from '@mui/icons-material';
 import { MdOutlineEdit, MdDeleteOutline } from 'react-icons/md';
 import { useNavigate } from 'react-router-dom';
@@ -47,8 +47,8 @@ export default function V2Vendors() {
     pendingPayment: '0'
   })
   const [vendorPaymentDialog, setVendorPaymentDialog] = React.useState(false)
-  const [vendorPaymentData, setVendorPaymentData] = React.useState<{ paidAmount: string, mode: string, remarks: string }>({
-    paidAmount: '', mode: 'Cash', remarks: ''
+  const [vendorPaymentData, setVendorPaymentData] = React.useState<{ paidAmount: string, mode: string, remarks: string, withTax: boolean }>({
+    paidAmount: '', mode: 'Cash', remarks: '', withTax: true
   })
   const [pageNo, setPageNo] = React.useState(1)
   const [deleteDialog, setDeleteDialog] = React.useState({ dialog: false, id: '', name: '' })
@@ -182,7 +182,7 @@ export default function V2Vendors() {
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
             <Typography variant='subtitle1'>Payable amount pending: {vendorProcessDialog.pendingPayment}</Typography>
             <Button variant='contained' size='small' onClick={() => {
-              setVendorPaymentData({ paidAmount: '', mode: 'Cash', remarks: '' })
+              setVendorPaymentData({ paidAmount: '', mode: 'Cash', remarks: '', withTax: true })
               setVendorPaymentDialog(true)
             }}>Make Payment</Button>
           </Box>
@@ -218,7 +218,8 @@ export default function V2Vendors() {
               vendor_id: vendorProcessDialog.vendorId,
               paid_amount: Number(vendorPaymentData.paidAmount) || 0,
               mode: vendorPaymentData.mode,
-              remarks: vendorPaymentData.remarks
+              remarks: vendorPaymentData.remarks,
+              with_tax: vendorPaymentData.withTax
             })).unwrap().then((res: any) => {
               if (res?.message?.includes('success')) {
                 DisplaySnackbar(res.message, 'success', enqueueSnackbar)
@@ -280,6 +281,16 @@ export default function V2Vendors() {
               setVendorPaymentData({ ...vendorPaymentData, remarks: e.target.value })
             }}
           />
+          <FormControl sx={{ mt: 2 }}>
+            <FormLabel>Tax</FormLabel>
+            <RadioGroup
+              row
+              value={vendorPaymentData.withTax ? 'with_tax' : 'without_tax'}
+              onChange={(e) => setVendorPaymentData({ ...vendorPaymentData, withTax: e.target.value === 'with_tax' })}>
+              <FormControlLabel value="with_tax" control={<Radio />} label="With Tax" />
+              <FormControlLabel value="without_tax" control={<Radio />} label="Without Tax" />
+            </RadioGroup>
+          </FormControl>
       </V2Drawer>
 
       <Dialog

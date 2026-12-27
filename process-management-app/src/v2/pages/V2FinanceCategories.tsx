@@ -6,7 +6,7 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import { MdOutlineEdit } from "react-icons/md";
-import { Box, Button, Grid2, InputAdornment, Paper, TextField, CircularProgress, Pagination, Chip } from '@mui/material';
+import { Box, Button, Grid2, InputAdornment, Paper, TextField, CircularProgress, Pagination, Chip, FormControl, FormLabel, RadioGroup, FormControlLabel, Radio } from '@mui/material';
 import { useAppDispatch, useAppSelector } from '../../hooks/redux-hooks';
 import { useEffect } from 'react';
 import { createFinanceCategory, deleteFinanceCategory, fetchFinanceCategories, updateFinanceCategory } from '../../slices/financeSlice';
@@ -39,6 +39,7 @@ export default function V2FinanceCategories() {
   const [createDialog, setCreateDialog] = React.useState(false)
   const [categoryName, setCategoryName] = React.useState("")
   const [categoryType, setCategoryType] = React.useState("Both")
+  const [withTax, setWithTax] = React.useState(true)
   const [selectedCategory, setSelectedCategory] = React.useState({ id: '', name: '' })
   const [loadingDialog, setLoadingDialog] = React.useState(false)
   const [deleteDialog, setDeleteDialog] = React.useState({ dialog: false, id: '', name: '' })
@@ -67,12 +68,14 @@ export default function V2FinanceCategories() {
     setSelectedCategory({ id: '', name: '' })
     setCategoryName("")
     setCategoryType("Both")
+    setWithTax(true)
   }
 
   const handleNewCategory = () => {
     dispatch(createFinanceCategory({
       category_name: categoryName,
-      type: categoryType
+      type: categoryType,
+      with_tax: withTax
     })).unwrap().then((res) => {
       DisplaySnackbar(res, res.includes('success') ? "success" : "error", enqueueSnackbar)
       if (res.includes('success')) {
@@ -88,7 +91,8 @@ export default function V2FinanceCategories() {
     dispatch(updateFinanceCategory({
       id: selectedCategory.id,
       category_name: categoryName,
-      type: categoryType
+      type: categoryType,
+      with_tax: withTax
     })).unwrap().then((res) => {
       DisplaySnackbar(res, res.includes('success') ? "success" : "error", enqueueSnackbar)
       if (res.includes('success')) {
@@ -137,6 +141,7 @@ export default function V2FinanceCategories() {
                 <TableRow>
                   <TableCell>Category Name</TableCell>
                   <TableCell>Type</TableCell>
+                  <TableCell>Tax</TableCell>
                   <TableCell></TableCell>
                 </TableRow>
               </TableHead>
@@ -148,15 +153,17 @@ export default function V2FinanceCategories() {
                       <Chip label={row.type} size='small' />
                       {isOrdersCategoryRow(row) && <Chip label="Built-in" size='small' color='primary' variant='outlined' sx={{ ml: 1 }} />}
                     </TableCell>
+                    <TableCell>{row.with_tax === false ? 'Without Tax' : 'With Tax'}</TableCell>
                     <TableCell>{!isOrdersCategoryRow(row) && <MdOutlineEdit style={{ cursor: 'pointer' }} onClick={() => {
                       setSelectedCategory({ id: row.id, name: row.category_name })
                       setCategoryName(row.category_name)
                       setCategoryType(row.type || 'Both')
+                      setWithTax(row.with_tax !== false)
                       setCreateDialog(true)
                     }} />}</TableCell>
                   </V2TableRowStyled>
                 )) : <TableRow key={0}>
-                  <TableCell colSpan={3} align='center'>No Data</TableCell>
+                  <TableCell colSpan={4} align='center'>No Data</TableCell>
                 </TableRow>}
               </TableBody>
             </Table>
@@ -210,6 +217,18 @@ export default function V2FinanceCategories() {
               <MenuItem value="Payment">Payment only</MenuItem>
               <MenuItem value="Receipt">Receipt only</MenuItem>
             </Select>
+          </Grid2>
+          <Grid2 size={12}>
+            <FormControl>
+              <FormLabel>Tax</FormLabel>
+              <RadioGroup
+                row
+                value={withTax ? 'with_tax' : 'without_tax'}
+                onChange={(e) => setWithTax(e.target.value === 'with_tax')}>
+                <FormControlLabel value="with_tax" control={<Radio />} label="With Tax" />
+                <FormControlLabel value="without_tax" control={<Radio />} label="Without Tax" />
+              </RadioGroup>
+            </FormControl>
           </Grid2>
         </Grid2>
       </V2Drawer>

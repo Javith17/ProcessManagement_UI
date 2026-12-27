@@ -7,8 +7,9 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import {
-  Box, Button, Grid2, TextField, Paper, Pagination, FormControl, InputLabel, Select, MenuItem, Chip, Alert, InputAdornment
+  Box, Button, Grid2, TextField, Paper, Pagination, FormControl, InputLabel, Select, MenuItem, Chip, Alert, InputAdornment, Card, Typography
 } from '@mui/material';
+import { PieChart } from '@mui/x-charts/PieChart';
 import { Search } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
@@ -32,7 +33,7 @@ export default function FinanceTransactions() {
   const { transactions, capSummary, categories } = useAppSelector((state) => state.finance)
 
   const [searchText, setSearchText] = React.useState("")
-  const [transactionType, setTransactionType] = React.useState("")
+  const [withTaxFilter, setWithTaxFilter] = React.useState("")
   const [categoryId, setCategoryId] = React.useState("")
   const [fromDate, setFromDate] = React.useState<any>(null)
   const [toDate, setToDate] = React.useState<any>(null)
@@ -44,7 +45,7 @@ export default function FinanceTransactions() {
       limit: page_limit,
       page,
       searchText,
-      transaction_type: transactionType || undefined,
+      with_tax: withTaxFilter ? withTaxFilter === 'with_tax' : undefined,
       category_id: categoryId || undefined,
       from_date: fromDate ? fromDate.format('YYYY-MM-DD') : undefined,
       to_date: toDate ? toDate.format('YYYY-MM-DD') : undefined
@@ -83,26 +84,53 @@ export default function FinanceTransactions() {
       <Grid2 container spacing={2} padding={2} sx={{ mt: 10, flexGrow: 1 }}>
 
         <Grid2 size={12}>
-          {capSummary?.activeCap ? (
-            <Grid2 container spacing={2}>
-              <Grid2 size={{ xs: 12, md: 4 }}>
-                <StatTile label={`Budget Cap (${capSummary.activeCap.label})`} value={capSummary.activeCap.cap_amount} color={primaryColor} />
-              </Grid2>
-              <Grid2 size={{ xs: 12, md: 4 }}>
-                <StatTile label="Total Paid" value={capSummary.totalPaid} sub={`${capSummary.percentUsed}% used`} color={capSummary.isExceeded ? errorTextColor : secondaryColor} />
-              </Grid2>
-              <Grid2 size={{ xs: 12, md: 4 }}>
-                <StatTile label="Remaining to Limit" value={capSummary.remaining} color={Number(capSummary.remaining) < 0 ? errorTextColor : secondaryColor} />
-              </Grid2>
-              {capSummary.isExceeded && (
-                <Grid2 size={12}>
-                  <Alert severity="error">Budget cap exceeded for the active period ({capSummary.activeCap.label})!</Alert>
+          <Grid2 container spacing={2}>
+            <Grid2 size={{ xs: 12, md: 7 }}>
+              <Grid2 container spacing={2}>
+                <Grid2 size={{ xs: 12, sm: 6 }}>
+                  <StatTile compact label="Total Paid" value={capSummary?.totalPaid ?? '0'} sub={`${capSummary?.percentUsed ?? 0}% of cap`} color={capSummary?.isExceeded ? errorTextColor : secondaryColor} />
                 </Grid2>
-              )}
+                <Grid2 size={{ xs: 12, sm: 6 }}>
+                  <StatTile compact label="With Tax Paid" value={capSummary?.withTaxPaid ?? '0'} color={primaryColor} />
+                </Grid2>
+                <Grid2 size={{ xs: 12, sm: 6 }}>
+                  <StatTile compact label="Without Tax Paid" value={capSummary?.withoutTaxPaid ?? '0'} color={primaryColor} />
+                </Grid2>
+                <Grid2 size={{ xs: 12, sm: 6 }}>
+                  <StatTile compact label="Total Cap" value={capSummary?.capAmount ?? '0'} color={primaryColor} />
+                </Grid2>
+                <Grid2 size={{ xs: 12, sm: 6 }}>
+                  <StatTile compact label="Pending Limit" value={capSummary?.pendingLimit ?? '0'} color={capSummary?.isExceeded ? errorTextColor : secondaryColor} />
+                </Grid2>
+                {capSummary?.isExceeded && (
+                  <Grid2 size={12}>
+                    <Alert severity="error">Budget cap exceeded!</Alert>
+                  </Grid2>
+                )}
+              </Grid2>
             </Grid2>
-          ) : (
-            <Alert severity="info">No active budget cap configured.</Alert>
-          )}
+
+            <Grid2 size={{ xs: 12, md: 5 }}>
+              <Card sx={{ p: 2, height: '100%' }}>
+                <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 700 }}>Payments by Category</Typography>
+                {capSummary?.byCategory && capSummary.byCategory.length > 0 ? (
+                  <PieChart
+                    height={190}
+                    series={[{
+                      data: capSummary.byCategory.map((c: any, i: number) => ({ id: i, value: Number(c.total), label: c.category_name })),
+                      innerRadius: 40,
+                      outerRadius: 75,
+                      arcLabel: (params) => params.label ?? '',
+                      arcLabelMinAngle: 20,
+                    }]}
+                    slotProps={{
+                      legend: { direction: 'column', position: { vertical: 'middle', horizontal: 'right' }, padding: 2, itemMarkWidth: 10, itemMarkHeight: 10, labelStyle: { fontSize: 11 } },
+                    }}
+                  />
+                ) : <Typography color="text.secondary">No payment data yet.</Typography>}
+              </Card>
+            </Grid2>
+          </Grid2>
         </Grid2>
 
         <Grid2 size={12}>
@@ -121,11 +149,11 @@ export default function FinanceTransactions() {
             </Grid2>
             <Grid2 size={{ xs: 12, md: 2 }}>
               <FormControl fullWidth size='small'>
-                <InputLabel>Type</InputLabel>
-                <Select label="Type" value={transactionType} onChange={(e) => { setTransactionType(e.target.value); }}>
+                <InputLabel>Tax</InputLabel>
+                <Select label="Tax" value={withTaxFilter} onChange={(e) => { setWithTaxFilter(e.target.value); }}>
                   <MenuItem value="">All</MenuItem>
-                  <MenuItem value="Pay">Pay</MenuItem>
-                  <MenuItem value="Receive">Receive</MenuItem>
+                  <MenuItem value="with_tax">With Tax</MenuItem>
+                  <MenuItem value="without_tax">Without Tax</MenuItem>
                 </Select>
               </FormControl>
             </Grid2>
@@ -158,7 +186,6 @@ export default function FinanceTransactions() {
 
         <Grid2 size={12} display="flex" justifyContent="flex-end" gap={1}>
           <RefreshButton onClick={handleRefresh} />
-          <Button variant="contained" size="small" onClick={() => navigate('/finance/receipt-entry')}>New Receipt</Button>
           <Button variant="contained" size="small" onClick={() => navigate('/finance/payment-entry')}>New Payment</Button>
         </Grid2>
 
@@ -168,7 +195,7 @@ export default function FinanceTransactions() {
               <TableHead>
                 <TableRow>
                   <TableCell>Date</TableCell>
-                  <TableCell>Type</TableCell>
+                  <TableCell>Tax</TableCell>
                   <TableCell>Category</TableCell>
                   <TableCell>Amount</TableCell>
                   <TableCell>Pay To / Customer</TableCell>
@@ -182,7 +209,7 @@ export default function FinanceTransactions() {
                 {transactions.list.length > 0 ? transactions.list.map((row: any) => (
                   <TableRowStyled key={row.id}>
                     <TableCell>{moment(row.created_at).format('DD-MM-YYYY')}</TableCell>
-                    <TableCell><Chip size='small' label={row.transaction_type} color={row.transaction_type === 'Pay' ? 'error' : 'success'} /></TableCell>
+                    <TableCell><Chip size='small' label={row.with_tax ? 'With Tax' : 'Without Tax'} color={row.with_tax ? 'success' : 'default'} /></TableCell>
                     <TableCell>{row.category_name}</TableCell>
                     <TableCell>{row.amount}</TableCell>
                     <TableCell>{row.payee_name || row.customer_name || '-'}</TableCell>

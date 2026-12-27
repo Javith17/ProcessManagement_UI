@@ -44,7 +44,7 @@ import { getPermission, getPermissionScreens } from '../utils/Permissions';
 import { logout } from '../slices/authSlice';
 import { useAppDispatch } from '../hooks/redux-hooks';
 import { FaStroopwafel } from "react-icons/fa";
-import { MdSpaceDashboard, MdDashboardCustomize, MdCategory, MdOutlineAccountBalanceWallet, MdOutlineReceiptLong } from "react-icons/md";
+import { MdSpaceDashboard, MdDashboardCustomize, MdCategory, MdOutlineReceiptLong } from "react-icons/md";
 
 const drawerWidth = 240;
 
@@ -227,10 +227,6 @@ export default function SidebarNav(props: {currentPage?: string}) {
     {
       name: 'financeCategories',
       icon: <MdCategory />
-    },
-    {
-      name: 'financeBudgetCaps',
-      icon: <MdOutlineAccountBalanceWallet />
     },
     {
       name: 'financeTransactions',
@@ -607,8 +603,6 @@ export default function SidebarNav(props: {currentPage?: string}) {
               setMenuData(hs.screen)
                 if(hs.screen == "financeCategories"){
                   navigate("/finance/categories")
-                }else if(hs.screen == "financeBudgetCaps"){
-                  navigate("/finance/budget-caps")
                 }else if(hs.screen == "financeTransactions"){
                   navigate("/finance/transactions")
                 }

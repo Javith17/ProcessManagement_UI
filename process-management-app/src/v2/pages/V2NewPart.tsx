@@ -49,6 +49,7 @@ export default function V2NewPart() {
     delivery_time: 0
   })
   const [showProcessDialog, setShowProcessDialog] = useState(false)
+  const [tempSelectedProcessIds, setTempSelectedProcessIds] = useState<Array<string>>([])
   const [showVendorDialog, setShowVendorDialog] = useState(false)
   const [editVendor, setEditVendor] = useState(false)
   const [selectedMachines, setSelectedMachines] = useState<Array<any>>([])
@@ -68,6 +69,7 @@ export default function V2NewPart() {
   const [partFileNames, setPartFileNames] = useState<Array<string>>([])
   const [fileAdded, setFileAdded] = useState("")
   const [showMachineDialog, setMachineDialog] = useState(false)
+  const [tempSelectedMachineNames, setTempSelectedMachineNames] = useState<Array<string>>([])
   const [removeMachineDialog, setRemoveMachineDialog] = useState({
     dialog: false,
     machineId: '',
@@ -124,68 +126,62 @@ export default function V2NewPart() {
     const validationErrors = validate();
 
     if (Object.keys(validationErrors).length === 0) {
-      if (selectedMachines.length == 0) {
-        DisplaySnackbar('Machine is required', 'error', enqueueSnackbar)
-      } else if (selectedType.length == 0) {
+      if (selectedType.length == 0) {
         DisplaySnackbar('Category is required', 'error', enqueueSnackbar)
       } else if (partProcess.length == 0) {
         DisplaySnackbar('Process is required', 'error', enqueueSnackbar)
       } else {
-        let vendorCheck = partProcess.filter((p) => !partVendor.some((v) => p.id == v.process_id))
-        if (vendorCheck.length > 0) {
-          DisplaySnackbar('Vendor is required for Process', 'error', enqueueSnackbar)
-        } else {
-          const createPartObj: any = {}
-          createPartObj.part_name = formData.name
-          createPartObj.part_code = formData.part_code
-          createPartObj.minimum_stock_qty = formData.minimum_stock_qty
-          createPartObj.available_qty = formData.available_qty
-          createPartObj.is_machine = selectedType.includes('Machine')
-          createPartObj.is_spare = selectedType.includes('Spares')
-          createPartObj.is_spm = selectedType.includes('SPM')
+        const createPartObj: any = {}
+        createPartObj.part_name = formData.name
+        createPartObj.part_code = formData.part_code
+        createPartObj.minimum_stock_qty = formData.minimum_stock_qty
+        createPartObj.available_qty = formData.available_qty
+        createPartObj.is_machine = selectedType.includes('Machine')
+        createPartObj.is_spare = selectedType.includes('Spares')
+        createPartObj.is_spm = selectedType.includes('SPM')
 
-          createPartObj.machines = selectedMachines.map((machine: any) => machines.find((m: any) => m.machine_name == machine).id)
+        createPartObj.machines = selectedMachines.map((machine: any) => machines.find((m: any) => m.machine_name == machine).id)
 
-          const process_list: any = []
-          partProcess.forEach((process) => {
-            const processObj: any = {}
-            processObj.process_id = process.id
-            processObj.process_cost = "0"
-            processObj.process_time = Math.min(...partVendor.filter((f) => f.process_id == process.id).map((m) => m.delivery_time))
+        const process_list: any = []
+        partProcess.forEach((process) => {
+          const processObj: any = {}
+          processObj.process_id = process.id
+          processObj.process_cost = "0"
+          const vendorDeliveryTimes = partVendor.filter((f) => f.process_id == process.id).map((m) => m.delivery_time)
+          processObj.process_time = vendorDeliveryTimes.length > 0 ? Math.min(...vendorDeliveryTimes) : 0
 
-            const partVendors: any = []
+          const partVendors: any = []
 
-            partVendor.forEach((vendor) => {
-              const processVendorObj: any = {}
-              if (vendor.process_id == process.id) {
-                processVendorObj.vendor_id = vendor.vendor_id
-                processVendorObj.part_process_vendor_price = vendor.cost
-                processVendorObj.part_process_vendor_delivery_time = vendor.delivery_time
-                partVendors.push(processVendorObj)
-              }
-            })
-            processObj.part_process_vendor_list = partVendors
-            process_list.push(processObj)
-          })
-          createPartObj.part_process_list = process_list
-
-          dispatch(createPart(createPartObj)).unwrap().then((res) => {
-            DisplaySnackbar(res.message, res.message.includes('success') ? 'success' : 'error', enqueueSnackbar)
-            if (res.message.includes('success')) {
-              if (partImage){
-                uploadImage(res.id)
-              }
-              if (partFiles.length > 0) {
-                DisplaySnackbar('Uploading attachments', "success", enqueueSnackbar)
-                uploadAttachments(res.id)
-              } else {
-                navigate(-1)
-              }
+          partVendor.forEach((vendor) => {
+            const processVendorObj: any = {}
+            if (vendor.process_id == process.id) {
+              processVendorObj.vendor_id = vendor.vendor_id
+              processVendorObj.part_process_vendor_price = vendor.cost
+              processVendorObj.part_process_vendor_delivery_time = vendor.delivery_time
+              partVendors.push(processVendorObj)
             }
-          }).catch((err) => {
-            DisplaySnackbar(err.message, 'error', enqueueSnackbar)
           })
-        }
+          processObj.part_process_vendor_list = partVendors
+          process_list.push(processObj)
+        })
+        createPartObj.part_process_list = process_list
+
+        dispatch(createPart(createPartObj)).unwrap().then((res) => {
+          DisplaySnackbar(res.message, res.message.includes('success') ? 'success' : 'error', enqueueSnackbar)
+          if (res.message.includes('success')) {
+            if (partImage){
+              uploadImage(res.id)
+            }
+            if (partFiles.length > 0) {
+              DisplaySnackbar('Uploading attachments', "success", enqueueSnackbar)
+              uploadAttachments(res.id)
+            } else {
+              navigate(-1)
+            }
+          }
+        }).catch((err) => {
+          DisplaySnackbar(err.message, 'error', enqueueSnackbar)
+        })
       }
     } else {
       setErrors(validationErrors);
@@ -275,333 +271,379 @@ export default function V2NewPart() {
         </Box>
       </Box>
 
-      <V2Panel title="Basic Details">
-        <Grid2 container spacing={3}>
-          <Grid2 size="auto">
-            <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Card sx={{ borderRadius: '50%', height: '96px', width: '96px', overflow: 'hidden' }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '96px', width: '96px', cursor: 'pointer', backgroundColor: v2Colors.surface2 }}
-                  onClick={handleCardClick}>
-                  {partImage ? <img src={URL.createObjectURL(partImage)} style={{ height: '96px', width: '96px', objectFit: 'cover' }}
-                   /> : <FcAddImage style={{ height: '42px', width: '42px' }}/>}
-                  <input
-                    type="file"
-                    accept='image/png, image/jpeg'
-                    ref={fileInputRef}
-                    style={{ display: "none" }}
-                    onChange={handleFileChange}
-                  />
+      <Grid2 container spacing={3}>
+        <Grid2 size={12}>
+          <V2Panel title="Basic Details" sx={{ mb: 0 }}>
+            <Grid2 container spacing={3}>
+              <Grid2 size="auto">
+                <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Card sx={{ borderRadius: '50%', height: '96px', width: '96px', overflow: 'hidden' }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '96px', width: '96px', cursor: 'pointer', backgroundColor: v2Colors.surface2 }}
+                      onClick={handleCardClick}>
+                      {partImage ? <img src={URL.createObjectURL(partImage)} style={{ height: '96px', width: '96px', objectFit: 'cover' }}
+                       /> : <FcAddImage style={{ height: '42px', width: '42px' }}/>}
+                      <input
+                        type="file"
+                        accept='image/png, image/jpeg'
+                        ref={fileInputRef}
+                        style={{ display: "none" }}
+                        onChange={handleFileChange}
+                      />
+                    </Box>
+                  </Card>
                 </Box>
-              </Card>
-            </Box>
-          </Grid2>
-          <Grid2 size="grow">
-            <Grid2 container spacing={2}>
-              <Grid2 size={{ xs: 12, sm: 6, md: 4 }}>
-                <TextField
-                  size='small'
-                  variant="outlined"
-                  fullWidth
-                  label="Name"
-                  name="name"
-                  required
-                  value={formData.name}
-                  onChange={handleChange}
-                  error={!!errors?.name}
-                  helperText={errors?.name}
-                />
               </Grid2>
-              <Grid2 size={{ xs: 12, sm: 6, md: 4 }}>
-                <TextField
-                  size='small'
-                  variant="outlined"
-                  fullWidth
-                  label="Part Code"
-                  name="part_code"
-                  value={formData.part_code}
-                  onChange={handleChange}
-                />
-              </Grid2>
-              <Grid2 size={{ xs: 12, sm: 6, md: 4 }}>
-                <FormControl fullWidth>
-                  <InputLabel id="demo-multiple-checkbox-label">Type</InputLabel>
-                  <Select
-                    labelId="demo-multiple-checkbox-label"
-                    id="demo-multiple-checkbox"
-                    size='small'
-                    multiple
-                    required
-                    value={selectedType}
-                    onChange={handleMultiProcessChange}
-                    input={<OutlinedInput label="Tag" />}
-                    renderValue={(selected) => (
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                        {selected.map((value: any) => (
-                          value.length > 0 ?
-                            <Chip key={value} label={value} /> : <></>
+              <Grid2 size="grow">
+                <Grid2 container spacing={2}>
+                  <Grid2 size={{ xs: 12, sm: 6, md: 4 }}>
+                    <TextField
+                      size='small'
+                      variant="outlined"
+                      fullWidth
+                      label="Name"
+                      name="name"
+                      required
+                      value={formData.name}
+                      onChange={handleChange}
+                      error={!!errors?.name}
+                      helperText={errors?.name}
+                    />
+                  </Grid2>
+                  <Grid2 size={{ xs: 12, sm: 6, md: 4 }}>
+                    <TextField
+                      size='small'
+                      variant="outlined"
+                      fullWidth
+                      label="Part Code"
+                      name="part_code"
+                      value={formData.part_code}
+                      onChange={handleChange}
+                    />
+                  </Grid2>
+                  <Grid2 size={{ xs: 12, sm: 6, md: 4 }}>
+                    <FormControl fullWidth>
+                      <InputLabel id="demo-multiple-checkbox-label">Type</InputLabel>
+                      <Select
+                        labelId="demo-multiple-checkbox-label"
+                        id="demo-multiple-checkbox"
+                        size='small'
+                        multiple
+                        required
+                        value={selectedType}
+                        onChange={handleMultiProcessChange}
+                        input={<OutlinedInput label="Tag" />}
+                        renderValue={(selected) => (
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                            {selected.map((value: any) => (
+                              value.length > 0 ?
+                                <Chip key={value} label={value} /> : <></>
+                            ))}
+                          </Box>
+                        )}
+                      >
+                        {['Machine', 'Spares', 'SPM'].map((type) => (
+                          <MenuItem key={type} value={type}>
+                            <Checkbox checked={selectedType.includes(type)} />
+                            <ListItemText primary={type} />
+                          </MenuItem>
                         ))}
-                      </Box>
-                    )}
-                  >
-                    {['Machine', 'Spares', 'SPM'].map((type) => (
-                      <MenuItem key={type} value={type}>
-                        <Checkbox checked={selectedType.includes(type)} />
-                        <ListItemText primary={type} />
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Grid2>
-              <Grid2 size={{ xs: 12, sm: 6, md: 6 }}>
-                <TextField
-                  size='small'
-                  variant="outlined"
-                  fullWidth
-                  label="Minimum Stock Qty."
-                  name="minimum_stock_qty"
-                  required
-                  value={formData.minimum_stock_qty}
-                  onChange={handleChange}
-                  error={!!errors?.minimum_stock_qty}
-                  helperText={errors?.minimum_stock_qty}
-                />
-              </Grid2>
-              <Grid2 size={{ xs: 12, sm: 6, md: 6 }}>
-                <TextField
-                  size='small'
-                  variant="outlined"
-                  fullWidth
-                  label="Available Qty."
-                  name="available_qty"
-                  required
-                  value={formData.available_qty}
-                  onChange={handleChange}
-                  error={!!errors?.available_qty}
-                  helperText={errors?.available_qty}
-                />
+                      </Select>
+                    </FormControl>
+                  </Grid2>
+                  <Grid2 size={{ xs: 12, sm: 6, md: 6 }}>
+                    <TextField
+                      size='small'
+                      variant="outlined"
+                      fullWidth
+                      label="Minimum Stock Qty."
+                      name="minimum_stock_qty"
+                      required
+                      value={formData.minimum_stock_qty}
+                      onChange={handleChange}
+                      error={!!errors?.minimum_stock_qty}
+                      helperText={errors?.minimum_stock_qty}
+                    />
+                  </Grid2>
+                  <Grid2 size={{ xs: 12, sm: 6, md: 6 }}>
+                    <TextField
+                      size='small'
+                      variant="outlined"
+                      fullWidth
+                      label="Available Qty."
+                      name="available_qty"
+                      required
+                      value={formData.available_qty}
+                      onChange={handleChange}
+                      error={!!errors?.available_qty}
+                      helperText={errors?.available_qty}
+                    />
+                  </Grid2>
+                </Grid2>
               </Grid2>
             </Grid2>
-          </Grid2>
+          </V2Panel>
         </Grid2>
-      </V2Panel>
 
-      <V2Panel title="Machines" caption={`${selectedMachines.length} linked`}>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: selectedMachines.length ? 1.5 : 0 }}>
-          {selectedMachines.map((map: any) => (
-            <Box key={map} sx={{
-              display: 'flex', alignItems: 'center', gap: 0.75, backgroundColor: v2Colors.surface2,
-              border: `1px solid ${v2Colors.line}`, borderRadius: '20px', padding: '4px 6px 4px 12px',
-              fontSize: '13px', fontWeight: 600,
-            }}>
-              {map}
-              <Box component="button" type="button" onClick={() => {
-                setRemoveMachineDialog({
-                  dialog: true,
-                  machineId: machines.find((mac: any) => mac.machine_name == map),
-                  machineName: map
-                })
-              }} sx={{ border: 0, background: 'none', cursor: 'pointer', color: v2Colors.muted, display: 'flex', alignItems: 'center', p: 0, '&:hover': { color: v2Colors.primary } }}>
-                <IoMdCloseCircle size={16} />
-              </Box>
-            </Box>
-          ))}
-        </Box>
-        <Button variant="outlined" size="small" startIcon={<Add />}
-          onClick={() => {
-            setMachineDialog(true)
-          }}>
-          Add Machine
-        </Button>
-      </V2Panel>
-
-      <V2Panel title="Process & Vendor Mapping" caption="Every process needs at least one vendor">
-        <Grid2 container spacing={2} alignItems="flex-start">
-          <Grid2 size={{ xs: 12, md: 5 }}>
-            <Box sx={{ border: `1px solid ${v2Colors.line}`, borderRadius: '8px', overflow: 'hidden' }}>
-              <Box sx={{
-                padding: '12px 16px', fontWeight: 700, fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                backgroundColor: v2Colors.secondaryTint, color: v2Colors.secondary,
-              }}>
-                <span>Process</span>
-                <span style={{ fontSize: '11px', fontWeight: 600 }}>{partProcess.length} added</span>
-              </Box>
-              <Box sx={{ padding: '12px', minHeight: '220px', backgroundColor: v2Colors.surface }}>
-                {partProcess.map((process: any) => {
-                  const selected = process.name == selectedProcessName
-                  return <Box key={process.id} onClick={() => {
-                    setSelectedProcess(process.id)
-                    setSelectedProcessName(process.name)
-                    setSelectedProcessPartId(process.part_process_id)
-                  }} sx={{
-                    padding: '10px 12px', border: `1px solid ${selected ? v2Colors.secondary : v2Colors.line}`, borderRadius: '4px', mb: 1, cursor: 'pointer',
-                    fontSize: '13.5px', fontWeight: 600, backgroundColor: selected ? v2Colors.secondary : v2Colors.surface,
-                    color: selected ? '#fff' : v2Colors.ink, '&:hover': { borderColor: v2Colors.secondary },
+        <Grid2 size={12}>
+          <V2Panel title="Process & Vendor Mapping" caption="Every process needs at least one vendor" sx={{ mb: 0 }}>
+            <Grid2 container spacing={2} alignItems="flex-start">
+              <Grid2 size={{ xs: 12, md: 5 }}>
+                <Box sx={{ border: `1px solid ${v2Colors.line}`, borderRadius: '8px', overflow: 'hidden' }}>
+                  <Box sx={{
+                    padding: '12px 16px', fontWeight: 700, fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    backgroundColor: v2Colors.secondaryTint, color: v2Colors.secondary,
                   }}>
-                    {process.name}
+                    <span>Process</span>
+                    <span style={{ fontSize: '11px', fontWeight: 600 }}>{partProcess.length} added</span>
                   </Box>
-                })}
-              </Box>
-              <Box sx={{ padding: '0 12px 12px' }}>
-                <Button variant="outlined" size="small" fullWidth startIcon={<Add />}
-                  onClick={() => {
-                    setShowProcessDialog(true)
-                  }}>
-                  Add Process
-                </Button>
-              </Box>
-            </Box>
-          </Grid2>
+                  <Box sx={{ padding: '12px', minHeight: '220px', backgroundColor: v2Colors.surface }}>
+                    {partProcess.map((process: any) => {
+                      const selected = process.name == selectedProcessName
+                      return <Box key={process.id} onClick={() => {
+                        setSelectedProcess(process.id)
+                        setSelectedProcessName(process.name)
+                        setSelectedProcessPartId(process.part_process_id)
+                      }} sx={{
+                        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1,
+                        padding: '10px 12px', border: `1px solid ${selected ? v2Colors.secondary : v2Colors.line}`, borderRadius: '4px', mb: 1, cursor: 'pointer',
+                        fontSize: '13.5px', fontWeight: 600, backgroundColor: selected ? v2Colors.secondary : v2Colors.surface,
+                        color: selected ? '#fff' : v2Colors.ink, '&:hover': { borderColor: v2Colors.secondary },
+                      }}>
+                        <span>{process.name}</span>
+                        <Box component="button" type="button" onClick={(e: any) => {
+                          e.stopPropagation()
+                          setPartProcess(partProcess.filter((p) => p.id !== process.id))
+                          setPartVendor(partVendor.filter((v) => v.process_id !== process.id))
+                          if (selectedProcess === process.id) {
+                            setSelectedProcess("")
+                            setSelectedProcessName("")
+                            setSelectedProcessPartId("")
+                          }
+                        }} sx={{
+                          border: 0, background: 'none', cursor: 'pointer', p: 0, flex: 'none',
+                          display: 'inline-flex', alignItems: 'center', color: selected ? '#fff' : v2Colors.muted,
+                          '&:hover': { color: selected ? '#fff' : v2Colors.primary },
+                        }}>
+                          <IoMdCloseCircle size={16} />
+                        </Box>
+                      </Box>
+                    })}
+                  </Box>
+                  <Box sx={{ padding: '0 12px 12px' }}>
+                    <Button variant="outlined" size="small" fullWidth startIcon={<Add />}
+                      onClick={() => {
+                        setTempSelectedProcessIds([])
+                        setShowProcessDialog(true)
+                      }}>
+                      Add Process
+                    </Button>
+                  </Box>
+                </Box>
+              </Grid2>
 
-          <Grid2 size={{ xs: 12, md: 7 }}>
-            <Box sx={{ border: `1px solid ${v2Colors.line}`, borderRadius: '8px', overflow: 'hidden' }}>
-              <Box sx={{
-                padding: '12px 16px', fontWeight: 700, fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                backgroundColor: v2Colors.primaryTint, color: v2Colors.primary,
-              }}>
-                <span>{selectedProcessName ? `Vendors — ${selectedProcessName}` : 'Vendors'}</span>
-              </Box>
-              <Box sx={{ padding: '12px', minHeight: '220px', backgroundColor: v2Colors.surface }}>
-                {selectedProcess.length == 0 ? (
-                  <Box sx={{ textAlign: 'center', color: v2Colors.muted, fontSize: '13px', padding: '40px 10px' }}>
-                    Select a process on the left to view or add vendors
+              <Grid2 size={{ xs: 12, md: 7 }}>
+                <Box sx={{ border: `1px solid ${v2Colors.line}`, borderRadius: '8px', overflow: 'hidden' }}>
+                  <Box sx={{
+                    padding: '12px 16px', fontWeight: 700, fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    backgroundColor: v2Colors.primaryTint, color: v2Colors.primary,
+                  }}>
+                    <span>{selectedProcessName ? `Vendors — ${selectedProcessName}` : 'Vendors'}</span>
                   </Box>
-                ) : partVendor.filter((pv: any) => pv.process_id == selectedProcess)?.map((vendor: any) => (
-                  <Box key={vendor.vendor_id} sx={{ border: `1px solid ${v2Colors.line}`, borderRadius: '4px', mb: 1.25, overflow: 'hidden' }}>
-                    <Box sx={{ padding: '9px 12px', fontSize: '13px', fontWeight: 700, borderBottom: `1px dashed ${v2Colors.line}` }}>
-                      {vendor.vendor_name}
-                    </Box>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', padding: '9px 12px', fontSize: '13px', borderBottom: `1px dashed ${v2Colors.line}` }}>
-                      <span style={{ color: v2Colors.muted }}>Cost</span>
-                      <span style={{ fontWeight: 600, fontFamily: v2Fonts.mono }}>₹{vendor.cost}</span>
-                    </Box>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', padding: '9px 12px', fontSize: '13px' }}>
-                      <span style={{ color: v2Colors.muted }}>Delivery</span>
-                      <span style={{ fontWeight: 600, fontFamily: v2Fonts.mono }}>{vendor.delivery_time} Days</span>
-                    </Box>
-                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, padding: '7px 10px', backgroundColor: v2Colors.surface2 }}>
-                      <Box component="button" type="button" sx={iconActionSx} onClick={() => {
-                        setEditVendor(true)
+                  <Box sx={{ padding: '12px', minHeight: '220px', backgroundColor: v2Colors.surface }}>
+                    {selectedProcess.length == 0 ? (
+                      <Box sx={{ textAlign: 'center', color: v2Colors.muted, fontSize: '13px', padding: '40px 10px' }}>
+                        Select a process on the left to view or add vendors
+                      </Box>
+                    ) : partVendor.filter((pv: any) => pv.process_id == selectedProcess)?.map((vendor: any) => (
+                      <Box key={vendor.vendor_id} sx={{ border: `1px solid ${v2Colors.line}`, borderRadius: '4px', mb: 1.25, overflow: 'hidden' }}>
+                        <Box sx={{ padding: '9px 12px', fontSize: '13px', fontWeight: 700, borderBottom: `1px dashed ${v2Colors.line}` }}>
+                          {vendor.vendor_name}
+                        </Box>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', padding: '9px 12px', fontSize: '13px', borderBottom: `1px dashed ${v2Colors.line}` }}>
+                          <span style={{ color: v2Colors.muted }}>Cost</span>
+                          <span style={{ fontWeight: 600, fontFamily: v2Fonts.mono }}>₹{vendor.cost}</span>
+                        </Box>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', padding: '9px 12px', fontSize: '13px' }}>
+                          <span style={{ color: v2Colors.muted }}>Delivery</span>
+                          <span style={{ fontWeight: 600, fontFamily: v2Fonts.mono }}>{vendor.delivery_time} Days</span>
+                        </Box>
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, padding: '7px 10px', backgroundColor: v2Colors.surface2 }}>
+                          <Box component="button" type="button" sx={iconActionSx} onClick={() => {
+                            setEditVendor(true)
+                            setShowVendorDialog(true)
+                            setSelectedVendor({
+                              vendor_id: vendor.vendor_id,
+                              vendor_name: vendor.vendor_name,
+                              delivery_cost: vendor.cost,
+                              delivery_time: vendor.delivery_time
+                            })
+                            setErrors({})
+                          }}>
+                            <MdOutlineEdit />
+                          </Box>
+                          <Box component="button" type="button" sx={iconActionSx} onClick={() => {
+                            setPartVendor(partVendor.filter((p) => p.process_id !== selectedProcess || p.vendor_id !== vendor.vendor_id))
+                          }}>
+                            <MdDeleteOutline />
+                          </Box>
+                        </Box>
+                      </Box>
+                    ))}
+                  </Box>
+                  {selectedProcess.length > 0 && <Box sx={{ padding: '0 12px 12px' }}>
+                    <Button variant="outlined" size="small" fullWidth color='primary' startIcon={<Add />}
+                      onClick={() => {
+                        setEditVendor(false)
                         setShowVendorDialog(true)
+                        dispatch(fetchVendors({ searchText: selectedProcessName }))
                         setSelectedVendor({
-                          vendor_id: vendor.vendor_id,
-                          vendor_name: vendor.vendor_name,
-                          delivery_cost: vendor.cost,
-                          delivery_time: vendor.delivery_time
+                          vendor_id: "",
+                          vendor_name: "",
+                          delivery_cost: "",
+                          delivery_time: 0
                         })
                         setErrors({})
                       }}>
-                        <MdOutlineEdit />
-                      </Box>
-                      <Box component="button" type="button" sx={iconActionSx} onClick={() => {
-                        setPartVendor(partVendor.filter((p) => p.process_id !== selectedProcess || p.vendor_id !== vendor.vendor_id))
-                      }}>
-                        <MdDeleteOutline />
-                      </Box>
-                    </Box>
-                  </Box>
-                ))}
-              </Box>
-              {selectedProcess.length > 0 && <Box sx={{ padding: '0 12px 12px' }}>
-                <Button variant="outlined" size="small" fullWidth color='primary' startIcon={<Add />}
-                  onClick={() => {
-                    setEditVendor(false)
-                    setShowVendorDialog(true)
-                    dispatch(fetchVendors({ searchText: selectedProcessName }))
-                    setSelectedVendor({
-                      vendor_id: "",
-                      vendor_name: "",
-                      delivery_cost: "",
-                      delivery_time: 0
-                    })
-                    setErrors({})
-                  }}>
-                  Add New Vendor
-                </Button>
-              </Box>}
-            </Box>
-          </Grid2>
+                      Add New Vendor
+                    </Button>
+                  </Box>}
+                </Box>
+              </Grid2>
+            </Grid2>
+            <Typography sx={{ fontSize: '11.5px', color: v2Colors.faint, mt: 1.5 }}>
+              Select a process on the left to view or add the vendors mapped to it. A part can have several processes, and each process can have several vendors with its own cost and delivery time.
+            </Typography>
+          </V2Panel>
         </Grid2>
-        <Typography sx={{ fontSize: '11.5px', color: v2Colors.faint, mt: 1.5 }}>
-          Select a process on the left to view or add the vendors mapped to it. A part can have several processes, and each process can have several vendors with its own cost and delivery time.
-        </Typography>
-      </V2Panel>
 
-      <V2Panel title="Attachments">
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: partFileNames.length ? 1.5 : 0 }}>
-          {partFileNames.map((map: any) => (
-            <Box key={map} sx={{
-              display: 'flex', alignItems: 'center', gap: 0.75, backgroundColor: v2Colors.surface2,
-              border: `1px solid ${v2Colors.line}`, borderRadius: '20px', padding: '4px 6px 4px 12px',
-              fontSize: '13px', fontWeight: 600,
-            }}>
-              {map}
-              <Box component="button" type="button" onClick={() => {
-                setPartFiles(partFiles.filter((f) => f.name != map))
-                setPartFileNames(partFileNames.filter((f) => f != map))
-              }} sx={{ border: 0, background: 'none', cursor: 'pointer', color: v2Colors.muted, display: 'flex', alignItems: 'center', p: 0, '&:hover': { color: v2Colors.primary } }}>
-                <IoMdCloseCircle size={16} />
-              </Box>
+        <Grid2 size={{ xs: 12, md: 6 }}>
+          <V2Panel title="Machines" caption={`${selectedMachines.length} linked`} sx={{ mb: 0, height: '100%' }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: selectedMachines.length ? 1.5 : 0 }}>
+              {selectedMachines.map((map: any) => (
+                <Box key={map} sx={{
+                  display: 'flex', alignItems: 'center', gap: 0.75, backgroundColor: v2Colors.surface2,
+                  border: `1px solid ${v2Colors.line}`, borderRadius: '20px', padding: '4px 6px 4px 12px',
+                  fontSize: '13px', fontWeight: 600,
+                }}>
+                  {map}
+                  <Box component="button" type="button" onClick={() => {
+                    setRemoveMachineDialog({
+                      dialog: true,
+                      machineId: machines.find((mac: any) => mac.machine_name == map),
+                      machineName: map
+                    })
+                  }} sx={{ border: 0, background: 'none', cursor: 'pointer', color: v2Colors.muted, display: 'flex', alignItems: 'center', p: 0, '&:hover': { color: v2Colors.primary } }}>
+                    <IoMdCloseCircle size={16} />
+                  </Box>
+                </Box>
+              ))}
             </Box>
-          ))}
-        </Box>
-        <Button
-          size={'small'}
-          component="label"
-          role={undefined}
-          variant="outlined"
-          tabIndex={-1}
-          startIcon={<Add />}
-        >
-          Upload files
-          <VisuallyHiddenInput
-            type="file"
-            onChange={(event: any) => {
-              event.preventDefault()
-              const files: any = partFiles
-              const chosenFiles = Array.prototype.slice.call(event.target.files)
-              chosenFiles.map((file) => {
-                files.push(file)
-              })
-              setPartFiles(files)
-              setFileAdded(`${files.length} files added`)
+            <Button variant="outlined" size="small" startIcon={<Add />}
+              onClick={() => {
+                setTempSelectedMachineNames([])
+                setMachineDialog(true)
+              }}>
+              Add Machine
+            </Button>
+          </V2Panel>
+        </Grid2>
 
-              let fileNames = partFileNames
-              chosenFiles.map((f: any) => {
-                fileNames.push(f.name)
-              })
-              setPartFileNames(fileNames)
-            }}
-            multiple
-          />
-        </Button>
-      </V2Panel>
+        <Grid2 size={{ xs: 12, md: 6 }}>
+          <V2Panel title="Attachments" sx={{ mb: 0, height: '100%' }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: partFileNames.length ? 1.5 : 0 }}>
+              {partFileNames.map((map: any) => (
+                <Box key={map} sx={{
+                  display: 'flex', alignItems: 'center', gap: 0.75, backgroundColor: v2Colors.surface2,
+                  border: `1px solid ${v2Colors.line}`, borderRadius: '20px', padding: '4px 6px 4px 12px',
+                  fontSize: '13px', fontWeight: 600,
+                }}>
+                  {map}
+                  <Box component="button" type="button" onClick={() => {
+                    setPartFiles(partFiles.filter((f) => f.name != map))
+                    setPartFileNames(partFileNames.filter((f) => f != map))
+                  }} sx={{ border: 0, background: 'none', cursor: 'pointer', color: v2Colors.muted, display: 'flex', alignItems: 'center', p: 0, '&:hover': { color: v2Colors.primary } }}>
+                    <IoMdCloseCircle size={16} />
+                  </Box>
+                </Box>
+              ))}
+            </Box>
+            <Button
+              size={'small'}
+              component="label"
+              role={undefined}
+              variant="outlined"
+              tabIndex={-1}
+              startIcon={<Add />}
+            >
+              Upload files
+              <VisuallyHiddenInput
+                type="file"
+                onChange={(event: any) => {
+                  event.preventDefault()
+                  const files: any = partFiles
+                  const chosenFiles = Array.prototype.slice.call(event.target.files)
+                  chosenFiles.map((file) => {
+                    files.push(file)
+                  })
+                  setPartFiles(files)
+                  setFileAdded(`${files.length} files added`)
+
+                  let fileNames = partFileNames
+                  chosenFiles.map((f: any) => {
+                    fileNames.push(f.name)
+                  })
+                  setPartFileNames(fileNames)
+                }}
+                multiple
+              />
+            </Button>
+          </V2Panel>
+        </Grid2>
+      </Grid2>
 
       {/* Process Drawer */}
 
       <V2Drawer
         open={showProcessDialog}
-        onClose={() => setShowProcessDialog(false)}
-        title="Select Process"
-        actions={<Button variant='text' onClick={() => {
+        onClose={() => {
           setShowProcessDialog(false)
-        }} sx={{ color: v2Colors.primary }}>Cancel</Button>}
+          setTempSelectedProcessIds([])
+        }}
+        title="Select Process"
+        actions={<>
+          <Button variant='text' onClick={() => {
+            setShowProcessDialog(false)
+            setTempSelectedProcessIds([])
+          }} sx={{ color: v2Colors.primary }}>Cancel</Button>
+          <Button variant="contained" color="secondary" disabled={tempSelectedProcessIds.length == 0}
+            onClick={() => {
+              const newProcesses = processList.list
+                .filter((value) => tempSelectedProcessIds.includes(value.id))
+                .map((value) => ({ id: value.id, name: value.process_name }))
+              setPartProcess([...partProcess, ...newProcesses])
+              setTempSelectedProcessIds([])
+              setShowProcessDialog(false)
+            }}>
+            {tempSelectedProcessIds.length > 0 ? `Add (${tempSelectedProcessIds.length})` : 'Add'}
+          </Button>
+        </>}
       >
           <List sx={{ bgcolor: 'background.paper' }}>
             {processList.list.map((value) => {
               if (partProcess.filter((f) => f.id == value.id).length == 0) {
                 const labelId = `checkbox-list-label-${value.id}`;
+                const checked = tempSelectedProcessIds.includes(value.id)
                 return (
                   <ListItem
-                    key={value}
+                    key={value.id}
                     disablePadding
                     onClick={() => {
-                      setShowProcessDialog(false)
-                      setPartProcess([...partProcess, {
-                        id: value.id,
-                        name: value.process_name
-                      }])
+                      setTempSelectedProcessIds(checked
+                        ? tempSelectedProcessIds.filter((id) => id !== value.id)
+                        : [...tempSelectedProcessIds, value.id])
                     }}>
                     <ListItemButton role={undefined} dense>
+                      <Checkbox edge="start" checked={checked} tabIndex={-1} disableRipple />
                       <ListItemText id={labelId} primary={value.process_name} />
                     </ListItemButton>
                   </ListItem>
@@ -694,25 +736,42 @@ export default function V2NewPart() {
 
       <V2Drawer
         open={showMachineDialog}
-        onClose={() => setMachineDialog(false)}
-        title="Select Machine"
-        actions={<Button variant='text' onClick={() => {
+        onClose={() => {
           setMachineDialog(false)
-        }} sx={{ color: v2Colors.primary }}>Cancel</Button>}
+          setTempSelectedMachineNames([])
+        }}
+        title="Select Machine"
+        actions={<>
+          <Button variant='text' onClick={() => {
+            setMachineDialog(false)
+            setTempSelectedMachineNames([])
+          }} sx={{ color: v2Colors.primary }}>Cancel</Button>
+          <Button variant="contained" color="secondary" disabled={tempSelectedMachineNames.length == 0}
+            onClick={() => {
+              setSelectedMachines([...selectedMachines, ...tempSelectedMachineNames])
+              setTempSelectedMachineNames([])
+              setMachineDialog(false)
+            }}>
+            {tempSelectedMachineNames.length > 0 ? `Add (${tempSelectedMachineNames.length})` : 'Add'}
+          </Button>
+        </>}
       >
           <List sx={{ bgcolor: 'background.paper' }}>
             {machines.map((value) => {
               if (selectedMachines.filter((f) => f == value.machine_name).length == 0) {
                 const labelId = `checkbox-list-label-${value.id}`;
+                const checked = tempSelectedMachineNames.includes(value.machine_name)
                 return (
                   <ListItem
-                    key={value}
+                    key={value.id}
                     disablePadding
                     onClick={() => {
-                      setSelectedMachines([...selectedMachines, value.machine_name])
-                      setMachineDialog(false)
+                      setTempSelectedMachineNames(checked
+                        ? tempSelectedMachineNames.filter((name) => name !== value.machine_name)
+                        : [...tempSelectedMachineNames, value.machine_name])
                     }}>
                     <ListItemButton role={undefined} dense>
+                      <Checkbox edge="start" checked={checked} tabIndex={-1} disableRipple />
                       <ListItemText id={labelId} primary={value.machine_name} />
                     </ListItemButton>
                   </ListItem>

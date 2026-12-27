@@ -205,15 +205,6 @@ export const screens = [
     ]
   },
   {
-    "name": "Budget Caps",
-    "type": "finance",
-    "screen": "financeBudgetCaps",
-    "actions": [
-      "view",
-      "edit"
-    ]
-  },
-  {
     "name": "Finance Transactions",
     "type": "finance",
     "screen": "financeTransactions",

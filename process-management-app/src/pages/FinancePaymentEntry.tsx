@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useEffect } from 'react';
-import { Box, Button, Grid2, TextField, FormControl, InputLabel, Select, MenuItem, Card, CircularProgress } from '@mui/material';
+import { Box, Button, Grid2, TextField, FormControl, InputLabel, Select, MenuItem, Card, CircularProgress, FormLabel, RadioGroup, FormControlLabel, Radio } from '@mui/material';
 import { ArrowBackIos, Add } from '@mui/icons-material';
 import { IoMdCloseCircle } from "react-icons/io";
 import { useNavigate } from 'react-router-dom';
@@ -32,6 +32,7 @@ export default function FinancePaymentEntry() {
   const [payee, setPayee] = React.useState<any>(null)
   const [order, setOrder] = React.useState<any>(null)
   const [mode, setMode] = React.useState('Cash')
+  const [withTax, setWithTax] = React.useState(true)
   const [remarks, setRemarks] = React.useState('')
   const [files, setFiles] = React.useState<Array<any>>([])
   const [fileNames, setFileNames] = React.useState<Array<string>>([])
@@ -80,6 +81,7 @@ export default function FinancePaymentEntry() {
     dispatch(createFinancePayment(isOrdersCategory ? {
       category_id: categoryId,
       amount: Number(amount),
+      with_tax: withTax,
       order_id: order?.id,
       customer_id: order?.customer?.id,
       mode,
@@ -87,6 +89,7 @@ export default function FinancePaymentEntry() {
     } : {
       category_id: categoryId,
       amount: Number(amount),
+      with_tax: withTax,
       payee_type: payee?.type,
       payee_id: payee?.id,
       mode,
@@ -120,7 +123,11 @@ export default function FinancePaymentEntry() {
               <Grid2 size={12}>
                 <FormControl fullWidth size='small' required error={!!errors.categoryId}>
                   <InputLabel>Category</InputLabel>
-                  <Select label="Category" value={categoryId} onChange={(e) => { setCategoryId(e.target.value); setPayee(null); setOrder(null) }}>
+                  <Select label="Category" value={categoryId} onChange={(e) => {
+                    setCategoryId(e.target.value); setPayee(null); setOrder(null)
+                    const chosen = categories.list.find((c: any) => c.id === e.target.value)
+                    setWithTax(chosen?.with_tax !== false)
+                  }}>
                     {categories.list.map((c: any) => (
                       <MenuItem key={c.id} value={c.id}>{c.category_name}</MenuItem>
                     ))}
@@ -177,6 +184,19 @@ export default function FinancePaymentEntry() {
                     <MenuItem value="UPI">UPI</MenuItem>
                     <MenuItem value="Cheque">Cheque</MenuItem>
                   </Select>
+                </FormControl>
+              </Grid2>
+
+              <Grid2 size={12}>
+                <FormControl>
+                  <FormLabel>Tax</FormLabel>
+                  <RadioGroup
+                    row
+                    value={withTax ? 'with_tax' : 'without_tax'}
+                    onChange={(e) => setWithTax(e.target.value === 'with_tax')}>
+                    <FormControlLabel value="with_tax" control={<Radio />} label="With Tax" />
+                    <FormControlLabel value="without_tax" control={<Radio />} label="Without Tax" />
+                  </RadioGroup>
                 </FormControl>
               </Grid2>
 

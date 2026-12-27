@@ -48,6 +48,7 @@ export default function V2NewBoughtout() {
   const [showSupplierDialog, setShowSupplierDialog] = useState(false)
   const [editSupplier, setEditSupplier] = useState(false)
   const [showMachineDialog, setMachineDialog] = useState(false)
+  const [tempSelectedMachineNames, setTempSelectedMachineNames] = useState<Array<string>>([])
   const [removeMachineDialog, setRemoveMachineDialog] = useState({
     dialog: false,
     machineId: '',
@@ -110,13 +111,8 @@ export default function V2NewBoughtout() {
     const validationErrors = validate();
 
     if (Object.keys(validationErrors).length === 0) {
-      // if (boughoutSupplier.length == 0) {
-      //   DisplaySnackbar('Supplier is required', 'error', enqueueSnackbar)
-      // } else {
       if (selectedType.length == 0) {
         DisplaySnackbar('Category is required', 'error', enqueueSnackbar)
-      } else if (selectedMachines.length == 0) {
-        DisplaySnackbar('Machine is required', 'error', enqueueSnackbar)
       } else {
         const createBoughtoutObj: any = {}
         createBoughtoutObj.bought_out_name = formData.name
@@ -155,7 +151,6 @@ export default function V2NewBoughtout() {
           DisplaySnackbar(err.message, 'error', enqueueSnackbar)
         })
       }
-      // }
     } else {
       setErrors(validationErrors);
     }
@@ -243,203 +238,214 @@ export default function V2NewBoughtout() {
         </Box>
       </Box>
 
-      <V2Panel title="Basic Details">
-        <Grid2 container spacing={3}>
-          <Grid2 size="auto">
-            <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Card sx={{ borderRadius: '50%', height: '96px', width: '96px', overflow: 'hidden' }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '96px', width: '96px', cursor: 'pointer', backgroundColor: v2Colors.surface2 }}
-                  onClick={handleCardClick}>
-                  {boImage ? <img src={URL.createObjectURL(boImage)} style={{ height: '96px', width: '96px', objectFit: 'cover' }}
-                  /> : <FcAddImage style={{ height: '42px', width: '42px' }} />}
-                  <input
-                    type="file"
-                    accept='image/png, image/jpeg'
-                    ref={fileInputRef}
-                    style={{ display: "none" }}
-                    onChange={handleFileChange}
+      <Grid2 container spacing={3}>
+        <Grid2 size={12}>
+          <V2Panel title="Basic Details" sx={{ mb: 0 }}>
+            <Grid2 container spacing={3}>
+              <Grid2 size="auto">
+                <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Card sx={{ borderRadius: '50%', height: '96px', width: '96px', overflow: 'hidden' }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '96px', width: '96px', cursor: 'pointer', backgroundColor: v2Colors.surface2 }}
+                      onClick={handleCardClick}>
+                      {boImage ? <img src={URL.createObjectURL(boImage)} style={{ height: '96px', width: '96px', objectFit: 'cover' }}
+                      /> : <FcAddImage style={{ height: '42px', width: '42px' }} />}
+                      <input
+                        type="file"
+                        accept='image/png, image/jpeg'
+                        ref={fileInputRef}
+                        style={{ display: "none" }}
+                        onChange={handleFileChange}
+                      />
+                    </Box>
+                  </Card>
+                </Box>
+              </Grid2>
+              <Grid2 size="grow">
+                <Box sx={{ height: '100%', display: 'flex', alignItems: 'center' }}>
+                  <TextField
+                    size='small'
+                    variant="outlined"
+                    fullWidth
+                    label="Name"
+                    name="name"
+                    required
+                    value={formData.name}
+                    onChange={handleChange}
+                    error={!!errors?.name}
+                    helperText={errors?.name}
                   />
                 </Box>
-              </Card>
-            </Box>
-          </Grid2>
-          <Grid2 size="grow">
-            <Box sx={{ height: '100%', display: 'flex', alignItems: 'center' }}>
-              <TextField
-                size='small'
-                variant="outlined"
-                fullWidth
-                label="Name"
-                name="name"
-                required
-                value={formData.name}
-                onChange={handleChange}
-                error={!!errors?.name}
-                helperText={errors?.name}
-              />
-            </Box>
-          </Grid2>
-          <Grid2 size="grow">
-            <Box sx={{ height: '100%', display: 'flex', alignItems: 'center' }}>
-              <FormControl fullWidth>
-                <InputLabel id="demo-multiple-checkbox-label">Type</InputLabel>
-                <Select
-                  labelId="demo-multiple-checkbox-label"
-                  id="demo-multiple-checkbox"
-                  size='small'
-                  multiple
-                  required
-                  value={selectedType}
-                  onChange={handleMultiProcessChange}
-                  input={<OutlinedInput label="Tag" />}
-                  renderValue={(selected) => (
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                      {selected.map((value: any) => (
-                        value.length > 0 ?
-                          <Chip key={value} label={value} /> : <></>
+              </Grid2>
+              <Grid2 size="grow">
+                <Box sx={{ height: '100%', display: 'flex', alignItems: 'center' }}>
+                  <FormControl fullWidth>
+                    <InputLabel id="demo-multiple-checkbox-label">Type</InputLabel>
+                    <Select
+                      labelId="demo-multiple-checkbox-label"
+                      id="demo-multiple-checkbox"
+                      size='small'
+                      multiple
+                      required
+                      value={selectedType}
+                      onChange={handleMultiProcessChange}
+                      input={<OutlinedInput label="Tag" />}
+                      renderValue={(selected) => (
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                          {selected.map((value: any) => (
+                            value.length > 0 ?
+                              <Chip key={value} label={value} /> : <></>
+                          ))}
+                        </Box>
+                      )}
+                    >
+                      {['Machine', 'Spares', 'SPM'].map((type) => (
+                        <MenuItem key={type} value={type}>
+                          <Checkbox checked={selectedType.includes(type)} />
+                          <ListItemText primary={type} />
+                        </MenuItem>
                       ))}
-                    </Box>
-                  )}
-                >
-                  {['Machine', 'Spares', 'SPM'].map((type) => (
-                    <MenuItem key={type} value={type}>
-                      <Checkbox checked={selectedType.includes(type)} />
-                      <ListItemText primary={type} />
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Box>
-          </Grid2>
-        </Grid2>
-      </V2Panel>
-
-      <V2Panel title="Machines" caption={`${selectedMachines.length} linked`}>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: selectedMachines.length ? 1.5 : 0 }}>
-          {selectedMachines.map((map: any) => (
-            <Box key={map} sx={{
-              display: 'flex', alignItems: 'center', gap: 0.75, backgroundColor: v2Colors.surface2,
-              border: `1px solid ${v2Colors.line}`, borderRadius: '20px', padding: '4px 6px 4px 12px',
-              fontSize: '13px', fontWeight: 600,
-            }}>
-              {map}
-              <Box component="button" type="button" onClick={() => {
-                setRemoveMachineDialog({
-                  dialog: true,
-                  machineId: machines.find((mac: any) => mac.machine_name == map),
-                  machineName: map
-                })
-              }} sx={{ border: 0, background: 'none', cursor: 'pointer', color: v2Colors.muted, display: 'flex', alignItems: 'center', p: 0, '&:hover': { color: v2Colors.primary } }}>
-                <IoMdCloseCircle size={16} />
-              </Box>
-            </Box>
-          ))}
-        </Box>
-        <Button variant="outlined" size="small" startIcon={<Add />}
-          onClick={() => {
-            setMachineDialog(true)
-          }}>
-          Add Machine
-        </Button>
-      </V2Panel>
-
-      <V2Panel title="Suppliers" caption={`${boughoutSupplier.length} added`}>
-        <Grid2 container spacing={1.5}>
-          {boughoutSupplier?.map((supplier: any) => (
-            <Grid2 key={supplier.supplier_id} size={{ xs: 12, sm: 6, md: 4 }}>
-              <Box sx={{ border: `1px solid ${v2Colors.line}`, borderRadius: '4px', overflow: 'hidden' }}>
-                <Box sx={{ padding: '9px 12px', fontSize: '13px', fontWeight: 700, borderBottom: `1px dashed ${v2Colors.line}` }}>
-                  {supplier.supplier_name}
+                    </Select>
+                  </FormControl>
                 </Box>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', padding: '9px 12px', fontSize: '13px', borderBottom: `1px dashed ${v2Colors.line}` }}>
-                  <span style={{ color: v2Colors.muted }}>Cost</span>
-                  <span style={{ fontWeight: 600, fontFamily: v2Fonts.mono }}>₹{supplier.cost}</span>
-                </Box>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', padding: '9px 12px', fontSize: '13px' }}>
-                  <span style={{ color: v2Colors.muted }}>Delivery</span>
-                  <span style={{ fontWeight: 600, fontFamily: v2Fonts.mono }}>{supplier.delivery_time} Days</span>
-                </Box>
-                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, padding: '7px 10px', backgroundColor: v2Colors.surface2 }}>
-                  <Box component="button" type="button" sx={iconActionSx} onClick={() => {
-                    setEditSupplier(true)
-                    setShowSupplierDialog(true)
-                    setSelectedSupplier({
-                      supplier_id: supplier.supplier_id,
-                      supplier_name: supplier.supplier_name,
-                      delivery_cost: supplier.cost,
-                      delivery_time: supplier.delivery_time
-                    })
-                    setErrors({})
-                  }}>
-                    <MdOutlineEdit />
-                  </Box>
-                  <Box component="button" type="button" sx={iconActionSx} onClick={() => {
-                    setBoughtoutSupplier(boughoutSupplier.filter((b) => b.supplier_id !== supplier.supplier_id))
-                  }}>
-                    <MdDeleteOutline />
-                  </Box>
-                </Box>
-              </Box>
+              </Grid2>
             </Grid2>
-          ))}
+          </V2Panel>
         </Grid2>
-        <Button variant="outlined" size="small" startIcon={<Add />} sx={{ mt: boughoutSupplier.length ? 1.5 : 0 }}
-          onClick={() => {
-            setShowSupplierDialog(true)
-          }}>
-          Add New Supplier
-        </Button>
-      </V2Panel>
 
-      <V2Panel title="Attachments">
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: boughtoutFileNames.length ? 1.5 : 0 }}>
-          {boughtoutFileNames.map((file: any) => (
-            <Box key={file} sx={{
-              display: 'flex', alignItems: 'center', gap: 0.75, backgroundColor: v2Colors.surface2,
-              border: `1px solid ${v2Colors.line}`, borderRadius: '20px', padding: '4px 6px 4px 12px',
-              fontSize: '13px', fontWeight: 600,
-            }}>
-              {file}
-              <Box component="button" type="button" onClick={() => {
-                setBoughtoutFiles(boughtoutFiles.filter((f) => f.name != file))
-                setBoughtoutFileNames(boughtoutFileNames.filter((f) => f != file))
-              }} sx={{ border: 0, background: 'none', cursor: 'pointer', color: v2Colors.muted, display: 'flex', alignItems: 'center', p: 0, '&:hover': { color: v2Colors.primary } }}>
-                <IoMdCloseCircle size={16} />
-              </Box>
+        <Grid2 size={12}>
+          <V2Panel title="Suppliers" caption={`${boughoutSupplier.length} added`} sx={{ mb: 0 }}>
+            <Grid2 container spacing={1.5}>
+              {boughoutSupplier?.map((supplier: any) => (
+                <Grid2 key={supplier.supplier_id} size={{ xs: 12, sm: 6, md: 4 }}>
+                  <Box sx={{ border: `1px solid ${v2Colors.line}`, borderRadius: '4px', overflow: 'hidden' }}>
+                    <Box sx={{ padding: '9px 12px', fontSize: '13px', fontWeight: 700, borderBottom: `1px dashed ${v2Colors.line}` }}>
+                      {supplier.supplier_name}
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', padding: '9px 12px', fontSize: '13px', borderBottom: `1px dashed ${v2Colors.line}` }}>
+                      <span style={{ color: v2Colors.muted }}>Cost</span>
+                      <span style={{ fontWeight: 600, fontFamily: v2Fonts.mono }}>₹{supplier.cost}</span>
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', padding: '9px 12px', fontSize: '13px' }}>
+                      <span style={{ color: v2Colors.muted }}>Delivery</span>
+                      <span style={{ fontWeight: 600, fontFamily: v2Fonts.mono }}>{supplier.delivery_time} Days</span>
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, padding: '7px 10px', backgroundColor: v2Colors.surface2 }}>
+                      <Box component="button" type="button" sx={iconActionSx} onClick={() => {
+                        setEditSupplier(true)
+                        setShowSupplierDialog(true)
+                        setSelectedSupplier({
+                          supplier_id: supplier.supplier_id,
+                          supplier_name: supplier.supplier_name,
+                          delivery_cost: supplier.cost,
+                          delivery_time: supplier.delivery_time
+                        })
+                        setErrors({})
+                      }}>
+                        <MdOutlineEdit />
+                      </Box>
+                      <Box component="button" type="button" sx={iconActionSx} onClick={() => {
+                        setBoughtoutSupplier(boughoutSupplier.filter((b) => b.supplier_id !== supplier.supplier_id))
+                      }}>
+                        <MdDeleteOutline />
+                      </Box>
+                    </Box>
+                  </Box>
+                </Grid2>
+              ))}
+            </Grid2>
+            <Button variant="outlined" size="small" startIcon={<Add />} sx={{ mt: boughoutSupplier.length ? 1.5 : 0 }}
+              onClick={() => {
+                setShowSupplierDialog(true)
+              }}>
+              Add New Supplier
+            </Button>
+          </V2Panel>
+        </Grid2>
+
+        <Grid2 size={{ xs: 12, md: 6 }}>
+          <V2Panel title="Machines" caption={`${selectedMachines.length} linked`} sx={{ mb: 0, height: '100%' }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: selectedMachines.length ? 1.5 : 0 }}>
+              {selectedMachines.map((map: any) => (
+                <Box key={map} sx={{
+                  display: 'flex', alignItems: 'center', gap: 0.75, backgroundColor: v2Colors.surface2,
+                  border: `1px solid ${v2Colors.line}`, borderRadius: '20px', padding: '4px 6px 4px 12px',
+                  fontSize: '13px', fontWeight: 600,
+                }}>
+                  {map}
+                  <Box component="button" type="button" onClick={() => {
+                    setRemoveMachineDialog({
+                      dialog: true,
+                      machineId: machines.find((mac: any) => mac.machine_name == map),
+                      machineName: map
+                    })
+                  }} sx={{ border: 0, background: 'none', cursor: 'pointer', color: v2Colors.muted, display: 'flex', alignItems: 'center', p: 0, '&:hover': { color: v2Colors.primary } }}>
+                    <IoMdCloseCircle size={16} />
+                  </Box>
+                </Box>
+              ))}
             </Box>
-          ))}
-        </Box>
-        <Button
-          size={'small'}
-          component="label"
-          role={undefined}
-          variant="outlined"
-          tabIndex={-1}
-          startIcon={<Add />}
-        >
-          Upload files
-          <VisuallyHiddenInput
-            type="file"
-            onChange={(event: any) => {
-              event.preventDefault()
-              const files: any = boughtoutFiles
-              const chosenFiles = Array.prototype.slice.call(event.target.files)
-              chosenFiles.map((file) => {
-                files.push(file)
-              })
-              setBoughtoutFiles(files)
-              setFileAdded(`${files.length} files added`)
+            <Button variant="outlined" size="small" startIcon={<Add />}
+              onClick={() => {
+                setTempSelectedMachineNames([])
+                setMachineDialog(true)
+              }}>
+              Add Machine
+            </Button>
+          </V2Panel>
+        </Grid2>
 
-              let fileNames = boughtoutFileNames
-              chosenFiles.map((f: any) => {
-                fileNames.push(f.name)
-              })
-              setBoughtoutFileNames(fileNames)
-            }}
-            multiple
-          />
-        </Button>
-      </V2Panel>
+        <Grid2 size={{ xs: 12, md: 6 }}>
+          <V2Panel title="Attachments" sx={{ mb: 0, height: '100%' }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: boughtoutFileNames.length ? 1.5 : 0 }}>
+              {boughtoutFileNames.map((file: any) => (
+                <Box key={file} sx={{
+                  display: 'flex', alignItems: 'center', gap: 0.75, backgroundColor: v2Colors.surface2,
+                  border: `1px solid ${v2Colors.line}`, borderRadius: '20px', padding: '4px 6px 4px 12px',
+                  fontSize: '13px', fontWeight: 600,
+                }}>
+                  {file}
+                  <Box component="button" type="button" onClick={() => {
+                    setBoughtoutFiles(boughtoutFiles.filter((f) => f.name != file))
+                    setBoughtoutFileNames(boughtoutFileNames.filter((f) => f != file))
+                  }} sx={{ border: 0, background: 'none', cursor: 'pointer', color: v2Colors.muted, display: 'flex', alignItems: 'center', p: 0, '&:hover': { color: v2Colors.primary } }}>
+                    <IoMdCloseCircle size={16} />
+                  </Box>
+                </Box>
+              ))}
+            </Box>
+            <Button
+              size={'small'}
+              component="label"
+              role={undefined}
+              variant="outlined"
+              tabIndex={-1}
+              startIcon={<Add />}
+            >
+              Upload files
+              <VisuallyHiddenInput
+                type="file"
+                onChange={(event: any) => {
+                  event.preventDefault()
+                  const files: any = boughtoutFiles
+                  const chosenFiles = Array.prototype.slice.call(event.target.files)
+                  chosenFiles.map((file) => {
+                    files.push(file)
+                  })
+                  setBoughtoutFiles(files)
+                  setFileAdded(`${files.length} files added`)
+
+                  let fileNames = boughtoutFileNames
+                  chosenFiles.map((f: any) => {
+                    fileNames.push(f.name)
+                  })
+                  setBoughtoutFileNames(fileNames)
+                }}
+                multiple
+              />
+            </Button>
+          </V2Panel>
+        </Grid2>
+      </Grid2>
 
       {/* Supplier Drawer */}
 
@@ -522,25 +528,42 @@ export default function V2NewBoughtout() {
 
       <V2Drawer
         open={showMachineDialog}
-        onClose={() => setMachineDialog(false)}
-        title="Select Machine"
-        actions={<Button variant='text' onClick={() => {
+        onClose={() => {
           setMachineDialog(false)
-        }} sx={{ color: v2Colors.primary }}>Cancel</Button>}
+          setTempSelectedMachineNames([])
+        }}
+        title="Select Machine"
+        actions={<>
+          <Button variant='text' onClick={() => {
+            setMachineDialog(false)
+            setTempSelectedMachineNames([])
+          }} sx={{ color: v2Colors.primary }}>Cancel</Button>
+          <Button variant="contained" color="secondary" disabled={tempSelectedMachineNames.length == 0}
+            onClick={() => {
+              setSelectedMachines([...selectedMachines, ...tempSelectedMachineNames])
+              setTempSelectedMachineNames([])
+              setMachineDialog(false)
+            }}>
+            {tempSelectedMachineNames.length > 0 ? `Add (${tempSelectedMachineNames.length})` : 'Add'}
+          </Button>
+        </>}
       >
           <List sx={{ bgcolor: 'background.paper' }}>
             {machines.map((value) => {
               if (selectedMachines.filter((f) => f == value.machine_name).length == 0) {
                 const labelId = `checkbox-list-label-${value.id}`;
+                const checked = tempSelectedMachineNames.includes(value.machine_name)
                 return (
                   <ListItem
-                    key={value}
+                    key={value.id}
                     disablePadding
                     onClick={() => {
-                      setSelectedMachines([...selectedMachines, value.machine_name])
-                      setMachineDialog(false)
+                      setTempSelectedMachineNames(checked
+                        ? tempSelectedMachineNames.filter((name) => name !== value.machine_name)
+                        : [...tempSelectedMachineNames, value.machine_name])
                     }}>
                     <ListItemButton role={undefined} dense>
+                      <Checkbox edge="start" checked={checked} tabIndex={-1} disableRipple />
                       <ListItemText id={labelId} primary={value.machine_name} />
                     </ListItemButton>
                   </ListItem>

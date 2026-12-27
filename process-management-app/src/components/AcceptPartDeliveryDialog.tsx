@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
     Box, Button, Card, Dialog, DialogActions, DialogContent, DialogTitle,
-    FormControl, Grid2, InputLabel, MenuItem, Select, TextField, Typography,
+    FormControl, FormLabel, Grid2, InputLabel, MenuItem, Radio, RadioGroup, FormControlLabel, Select, TextField, Typography,
 } from '@mui/material';
 import { useSnackbar } from 'notistack';
 import { useAppDispatch } from '../hooks/redux-hooks';
@@ -16,7 +16,7 @@ interface AcceptPartDeliveryDialogProps {
     onAccepted: () => void;
 }
 
-type ProcessPayment = { paid_amount: string, mode: string, remarks: string, paid: boolean };
+type ProcessPayment = { paid_amount: string, mode: string, remarks: string, paid: boolean, with_tax: boolean };
 
 export default function AcceptPartDeliveryDialog({ open, item, onClose, onAccepted }: AcceptPartDeliveryDialogProps) {
     const dispatch = useAppDispatch();
@@ -32,7 +32,7 @@ export default function AcceptPartDeliveryDialog({ open, item, onClose, onAccept
         if (open) {
             const init: Record<string, ProcessPayment> = {};
             (item?.processes || []).forEach((p: any) => {
-                init[p.id] = { paid_amount: '', mode: 'Cash', remarks: '', paid: false };
+                init[p.id] = { paid_amount: '', mode: 'Cash', remarks: '', paid: false, with_tax: true };
             });
             setProcessPayments(init);
             setInvoiceFileName('');
@@ -49,6 +49,7 @@ export default function AcceptPartDeliveryDialog({ open, item, onClose, onAccept
             paid_amount: Number(payment?.paid_amount) || 0,
             mode: payment?.mode,
             remarks: payment?.remarks,
+            with_tax: payment?.with_tax,
         })).unwrap().then((res: any) => {
             if (res?.message?.includes('success')) {
                 setProcessPayments((prev) => ({ ...prev, [process.id]: { ...prev[process.id], paid: true } }));
@@ -147,7 +148,7 @@ export default function AcceptPartDeliveryDialog({ open, item, onClose, onAccept
                                     {processPayments[process.id]?.paid ? 'Paid' : 'Pay'}
                                 </Button>
                             </Grid2>
-                            <Grid2 size={12}>
+                            <Grid2 size={9}>
                                 <TextField
                                     size="small" variant="outlined" fullWidth
                                     disabled={processPayments[process.id]?.paid}
@@ -155,6 +156,18 @@ export default function AcceptPartDeliveryDialog({ open, item, onClose, onAccept
                                     value={processPayments[process.id]?.remarks || ''}
                                     onChange={(e) => setProcessPayments({ ...processPayments, [process.id]: { ...processPayments[process.id], remarks: e.target.value } })}
                                 />
+                            </Grid2>
+                            <Grid2 size={3}>
+                                <FormControl disabled={processPayments[process.id]?.paid}>
+                                    <FormLabel sx={{ fontSize: '0.75rem' }}>Tax</FormLabel>
+                                    <RadioGroup
+                                        row
+                                        value={processPayments[process.id]?.with_tax === false ? 'without_tax' : 'with_tax'}
+                                        onChange={(e) => setProcessPayments({ ...processPayments, [process.id]: { ...processPayments[process.id], with_tax: e.target.value === 'with_tax' } })}>
+                                        <FormControlLabel value="with_tax" control={<Radio size="small" />} label="With" />
+                                        <FormControlLabel value="without_tax" control={<Radio size="small" />} label="Without" />
+                                    </RadioGroup>
+                                </FormControl>
                             </Grid2>
                         </Grid2>
                     </Card>

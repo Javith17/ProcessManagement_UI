@@ -1,5 +1,5 @@
 import './App.css';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import Login from './pages/Login';
 import DefaultLayout from './layouts/DefaultLayout';
 import ProtectedLayout from './layouts/ProtectedLayout';
@@ -44,9 +44,7 @@ import Enquiry from './pages/Enquiry';
 import Attendance from './pages/Attendance';
 import LeaveRequest from './pages/LeaveRequest';
 import FinanceCategories from './pages/FinanceCategories';
-import BudgetCaps from './pages/BudgetCaps';
 import FinancePaymentEntry from './pages/FinancePaymentEntry';
-import FinanceReceiptEntry from './pages/FinanceReceiptEntry';
 import FinanceTransactions from './pages/FinanceTransactions';
 
 import V2ThemeWrapper from './v2/V2ThemeWrapper';
@@ -92,22 +90,20 @@ import V2Enquiry from './v2/pages/V2Enquiry';
 import V2VendorAcceptance from './v2/pages/V2VendorAcceptance';
 import V2SupplierAcceptance from './v2/pages/V2SupplierAcceptance';
 import V2FinanceCategories from './v2/pages/V2FinanceCategories';
-import V2BudgetCaps from './v2/pages/V2BudgetCaps';
 import V2FinancePaymentEntry from './v2/pages/V2FinancePaymentEntry';
-import V2FinanceReceiptEntry from './v2/pages/V2FinanceReceiptEntry';
 import V2FinanceTransactions from './v2/pages/V2FinanceTransactions';
 
 function App() {
   return (
     <>
       <Routes>
+        <Route path="/" element={<Navigate to="/v2" replace />} />
         <Route path="/vendorAccept" element={<VendorAcceptance />} />
         <Route path="/supplierAccept" element={<SupplierAcceptance />} />
         <Route element={<DefaultLayout />}>
           <Route path="/login" element={<Login />} />
          </Route>
         <Route element={<ProtectedLayout />}>
-          <Route path="/" element={<OperationsDashboard />} />
           <Route path="/operations-dashboard" element={<OperationsDashboard />} />
           <Route path="/dashboard-builder" element={<DashboardBuilderList />} />
           <Route path="/dashboard-builder/edit" element={<DashboardBuilderEditor />} />
@@ -145,9 +141,7 @@ function App() {
           <Route path="/orderDetail" element={<OrderDetail />} />
           <Route path="/enquiries" element={<Enquiry />} />
           <Route path="/finance/categories" element={<FinanceCategories />} />
-          <Route path="/finance/budget-caps" element={<BudgetCaps />} />
           <Route path="/finance/payment-entry" element={<FinancePaymentEntry />} />
-          <Route path="/finance/receipt-entry" element={<FinanceReceiptEntry />} />
           <Route path="/finance/transactions" element={<FinanceTransactions />} />
         </Route>
 
@@ -197,9 +191,7 @@ function App() {
             <Route path="orderDetail" element={<V2OrderDetail />} />
             <Route path="enquiries" element={<V2Enquiry />} />
             <Route path="finance/categories" element={<V2FinanceCategories />} />
-            <Route path="finance/budget-caps" element={<V2BudgetCaps />} />
             <Route path="finance/payment-entry" element={<V2FinancePaymentEntry />} />
-            <Route path="finance/receipt-entry" element={<V2FinanceReceiptEntry />} />
             <Route path="finance/transactions" element={<V2FinanceTransactions />} />
           </Route>
         </Route>

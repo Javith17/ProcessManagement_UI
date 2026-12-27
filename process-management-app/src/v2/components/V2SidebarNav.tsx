@@ -28,7 +28,7 @@ import { FiCpu } from "react-icons/fi";
 import { PiHandArrowDownBold } from "react-icons/pi";
 import { SiApplearcade } from "react-icons/si";
 import { VscTypeHierarchySub } from "react-icons/vsc";
-import { MdSpaceDashboard, MdDashboardCustomize, MdCategory, MdOutlineAccountBalanceWallet, MdOutlineReceiptLong } from "react-icons/md";
+import { MdSpaceDashboard, MdDashboardCustomize, MdCategory, MdOutlineReceiptLong } from "react-icons/md";
 import { useNavigate } from 'react-router-dom';
 import { getPermission } from '../../utils/Permissions';
 import { logout } from '../../slices/authSlice';
@@ -60,7 +60,6 @@ const menuIcons: { name: string; icon: JSX.Element }[] = [
   { name: 'orders', icon: <LuBoxes /> },
   { name: 'dashboardBuilder', icon: <MdDashboardCustomize /> },
   { name: 'financeCategories', icon: <MdCategory /> },
-  { name: 'financeBudgetCaps', icon: <MdOutlineAccountBalanceWallet /> },
   { name: 'financeTransactions', icon: <MdOutlineReceiptLong /> },
 ];
 
@@ -228,7 +227,6 @@ export default function V2SidebarNav(props: { currentPage?: string }) {
 
         {renderGroup('Finance', financeScreens, (screen) => {
           if (screen === 'financeCategories') navigate('/v2/finance/categories');
-          else if (screen === 'financeBudgetCaps') navigate('/v2/finance/budget-caps');
           else if (screen === 'financeTransactions') navigate('/v2/finance/transactions');
         })}
 

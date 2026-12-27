@@ -6,7 +6,7 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import { MdOutlineEdit, MdOutlineRemoveRedEye, MdOutlineReceiptLong } from "react-icons/md";
-import { Box, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, Grid2, Input, InputAdornment, InputLabel, MenuItem, Paper, Select, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { Box, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, FormLabel, Grid2, Input, InputAdornment, InputLabel, MenuItem, Paper, Radio, RadioGroup, FormControlLabel, Select, Tab, Tabs, TextField, Typography } from '@mui/material';
 import SidebarNav from './SidebarNav';
 import { useAppDispatch, useAppSelector } from '../hooks/redux-hooks';
 import { useEffect } from 'react';
@@ -62,6 +62,7 @@ export default function OrderDetail() {
 
     const [deliverBODialog, setDeliverBODialog] = useState(false)
     const [deliverBOData, setDeliverBOData] = useState<any>()
+    const [boWithTax, setBoWithTax] = useState(true)
 
     const [selectedBO, setSelectedBO] = useState<any>()
     const [addBODialog, setAddBODialog] = useState(false)
@@ -446,7 +447,8 @@ export default function OrderDetail() {
                     borderRadius: '4px', cursor: 'pointer'
                 }} onClick={() => {
                     setSelectedPart({ id: row?.row?.original?.id, part_name: row?.row?.original?.part_name,
-                        part_code: row?.row?.original?.part_code, process_name: row?.row?.original?.process_name })
+                        part_code: row?.row?.original?.part_code, process_name: row?.row?.original?.process_name,
+                        order_qty: row?.row?.original?.order_qty })
                     const processVendors = orderDetail?.parts?.partVendors?.filter((pv: any) =>
                         pv.part.id == row?.row?.original?.part_id && pv.process.id == row?.row?.original?.process_id
                     )
@@ -518,7 +520,8 @@ export default function OrderDetail() {
 
                         } else if (row?.row?.original?.status.includes('Rejected')) {
                             setSelectedPart({ id: row?.row?.original?.id, part_name: row?.row?.original?.part_name,
-                                part_code: row?.row?.original?.part_code, process_name: row?.row?.original?.process_name })
+                                part_code: row?.row?.original?.part_code, process_name: row?.row?.original?.process_name,
+                                order_qty: row?.row?.original?.order_qty })
                             const processVendors = orderDetail?.parts?.partVendors?.filter((pv: any) =>
                                 pv.part.id == row?.row?.original?.part_id && pv.process.id == row?.row?.original?.process_id
                             )
@@ -864,7 +867,7 @@ export default function OrderDetail() {
                                                 backgroundColor: 'teal', textAlign: 'center', color: 'white',
                                                 borderRadius: '4px', cursor: 'pointer'
                                             }} onClick={() => {
-                                                setSelectedBO({ id: row.id, bought_out_id: row.bought_out_id, bought_out_name: row.bought_out_name })
+                                                setSelectedBO({ id: row.id, bought_out_id: row.bought_out_id, bought_out_name: row.bought_out_name, order_qty: row.order_qty })
                                                 setAddBODialog(true)
                                                 // setSupplierList()
                                                 // setSelectedPart({ id: row.id, part_name: row.part_name, process_name: row.process_name })
@@ -1584,10 +1587,11 @@ export default function OrderDetail() {
                         //     setErrors({ ...errors, reminder_date: 'Select reminder date' })
                         // } 
                         else {
+                            const totalCost = (Number(selectedVendor.cost) || 0) * (Number(selectedPart.order_qty) || 0)
                             dispatch(updateProductionMachinePart({
                                 vendor_id: selectedVendor.id,
                                 vendor_name: selectedVendor.name,
-                                cost: selectedVendor.cost,
+                                cost: totalCost,
                                 delivery_date: selectedVendor.delivery_date,
                                 // reminder_date: selectedVendor.reminder_date,
                                 production_part_id: selectedPart.id,
@@ -1601,7 +1605,7 @@ export default function OrderDetail() {
                                                 ...od,
                                                 vendor_id: selectedVendor.id,
                                                 vendor_name: selectedVendor.name,
-                                                cost: selectedVendor.cost,
+                                                cost: totalCost,
                                                 status: 'Move to vendor',
                                                 delivery_date: selectedVendor.delivery_date
                                                 // reminder_date: moment(selectedVendor.reminder_date).format('MM-DD-YYYY')
@@ -1939,13 +1943,23 @@ export default function OrderDetail() {
                         value={Math.max(0, (Number(deliverBOData?.cost) || 0) - (Number(deliverBOData?.paid_amount) || 0))}
                     />
                     {Math.max(0, (Number(deliverBOData?.cost) || 0) - (Number(deliverBOData?.paid_amount) || 0)) > 0 &&
+                        <FormControl sx={{ mt: 1, display: 'block' }}>
+                            <FormLabel sx={{ fontSize: '0.75rem' }}>Tax</FormLabel>
+                            <RadioGroup row value={boWithTax ? 'with_tax' : 'without_tax'} onChange={(e) => setBoWithTax(e.target.value === 'with_tax')}>
+                                <FormControlLabel value="with_tax" control={<Radio size="small" />} label="With Tax" />
+                                <FormControlLabel value="without_tax" control={<Radio size="small" />} label="Without Tax" />
+                            </RadioGroup>
+                        </FormControl>
+                    }
+                    {Math.max(0, (Number(deliverBOData?.cost) || 0) - (Number(deliverBOData?.paid_amount) || 0)) > 0 &&
                         <Button size='small' variant="outlined" sx={{ mt: 1 }} onClick={() => {
                             const pendingAmount = Math.max(0, (Number(deliverBOData?.cost) || 0) - (Number(deliverBOData?.paid_amount) || 0))
                             dispatch(recordBoughtoutPayment({
                                 production_boughtout_id: deliverBOData.id,
                                 paid_amount: pendingAmount,
                                 mode: 'Cash',
-                                remarks: 'Settled at delivery acceptance'
+                                remarks: 'Settled at delivery acceptance',
+                                with_tax: boWithTax
                             })).unwrap().then((res: any) => {
                                 if (res?.message?.includes('success')) {
                                     DisplaySnackbar(res.message, 'success', enqueueSnackbar)
@@ -2106,6 +2120,7 @@ export default function OrderDetail() {
                                     value={selectedSupplier?.name}
                                     error={!!errors?.supplier_id}
                                     helperText={errors?.supplier_id}
+                                    slotProps={{ inputLabel: { shrink: !!selectedSupplier?.name } }}
                                 />
                                 <TextField
                                     size='small'
@@ -2118,8 +2133,9 @@ export default function OrderDetail() {
                                     helperText={errors?.cost}
                                     value={selectedSupplier?.cost}
                                     sx={{ mt: 1 }}
+                                    slotProps={{ inputLabel: { shrink: !!selectedSupplier?.cost } }}
                                     onChange={(e: any) => {
-                                        setSelectedSupplier({ ...selectedVendor, cost: e.target.value })
+                                        setSelectedSupplier({ ...selectedSupplier, cost: e.target.value })
                                     }}
                                 />
                             </Grid2>
@@ -2146,10 +2162,11 @@ export default function OrderDetail() {
                         else {
                             const deliveryDate = dayjs(new Date()).add(Number(selectedSupplier.delivery_time) || 0, 'days')
                             const reminderDate = deliveryDate.subtract(1, 'day')
+                            const totalCost = (Number(selectedSupplier.cost) || 0) * (Number(selectedBO.order_qty) || 0)
                             dispatch(updateProductionMachineBO({
                                 supplier_id: selectedSupplier.id,
                                 supplier_name: selectedSupplier.name,
-                                cost: selectedSupplier.cost,
+                                cost: totalCost,
                                 delivery_date: deliveryDate,
                                 reminder_date: reminderDate,
                                 production_part_id: selectedBO.id,
@@ -2163,7 +2180,7 @@ export default function OrderDetail() {
                                                 ...od,
                                                 supplier_id: selectedSupplier.id,
                                                 supplier_name: selectedSupplier.name,
-                                                cost: selectedSupplier.cost,
+                                                cost: totalCost,
                                                 status: 'Pending Supplier Acceptance',
                                                 delivery_date: deliveryDate,
                                                 reminder_date: reminderDate

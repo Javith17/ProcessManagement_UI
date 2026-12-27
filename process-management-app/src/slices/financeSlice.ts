@@ -6,21 +6,19 @@ type FinanceStateApi = {
         list: Array<any>,
         count: number
     },
-    budgetCaps: {
-        list: Array<any>,
-        count: number
-    },
-    activeBudgetCap: any,
     transactions: {
         list: Array<any>,
         count: number
     },
     capSummary: {
-        activeCap: any,
+        capAmount: string,
         totalPaid: string,
-        remaining: string,
+        withTaxPaid: string,
+        withoutTaxPaid: string,
+        pendingLimit: string,
         percentUsed: number,
-        isExceeded: boolean
+        isExceeded: boolean,
+        byCategory: Array<{ category_name: string, total: string }>
     } | null,
     status: 'loading' | 'idle' | 'error',
     error: string | null,
@@ -32,11 +30,6 @@ const initialState: FinanceStateApi = {
         list: [],
         count: 0
     },
-    budgetCaps: {
-        list: [],
-        count: 0
-    },
-    activeBudgetCap: null,
     transactions: {
         list: [],
         count: 0
@@ -81,69 +74,23 @@ export const deleteFinanceCategory = createAsyncThunk('deleteFinanceCategory', a
     return response.data.message
 })
 
-// ---------------- Budget cap master ----------------
-
-export const fetchBudgetCaps = createAsyncThunk('budgetCaps', async (data?: { searchText?: String, limit?: number, page?: number }) => {
-    const response = await axiosInstance.get('finance/budgetCapList', {
-        params: {
-            search: data?.searchText,
-            limit: data?.limit,
-            page: data?.page
-        },
-        headers: authHeader()
-    })
-    return response.data
-})
-
-export const fetchActiveBudgetCap = createAsyncThunk('activeBudgetCap', async () => {
-    const response = await axiosInstance.get('finance/activeBudgetCap', { headers: authHeader() })
-    return response.data
-})
-
-export const createBudgetCap = createAsyncThunk('createBudgetCap', async (data: any, { rejectWithValue }) => {
-    try {
-        const response = await axiosInstance.post('finance/createBudgetCap', data, { headers: authHeader() })
-        return response.data.message
-    } catch (err: any) {
-        return rejectWithValue(err?.response?.data?.error || err.message)
-    }
-})
-
-export const updateBudgetCap = createAsyncThunk('updateBudgetCap', async (data: any, { rejectWithValue }) => {
-    try {
-        const response = await axiosInstance.post('finance/updateBudgetCap', data, { headers: authHeader() })
-        return response.data.message
-    } catch (err: any) {
-        return rejectWithValue(err?.response?.data?.error || err.message)
-    }
-})
-
-export const deleteBudgetCap = createAsyncThunk('deleteBudgetCap', async (data: any) => {
-    const response = await axiosInstance.post('finance/deleteBudgetCap', data, { headers: authHeader() })
-    return response.data.message
-})
-
-// ---------------- Manual entry screens ----------------
+// ---------------- Manual entry screen ----------------
 
 export const createFinancePayment = createAsyncThunk('createFinancePayment', async (data: any) => {
     const response = await axiosInstance.post('finance/createPayment', data, { headers: authHeader() })
     return response.data
 })
 
-export const createFinanceReceipt = createAsyncThunk('createFinanceReceipt', async (data: any) => {
-    const response = await axiosInstance.post('finance/createReceipt', data, { headers: authHeader() })
-    return response.data
-})
-
 // ---------------- Combined list + summary ----------------
 
 export const fetchFinanceTransactions = createAsyncThunk('financeTransactions', async (data?: {
-    transaction_type?: string, category_id?: string, from_date?: string, to_date?: string,
+    transaction_type?: string, with_tax?: boolean, category_id?: string, from_date?: string, to_date?: string,
     searchText?: String, limit?: number, page?: number
 }) => {
     const response = await axiosInstance.get('finance/transactionList', {
         params: {
             transaction_type: data?.transaction_type,
+            with_tax: data?.with_tax,
             category_id: data?.category_id,
             from_date: data?.from_date,
             to_date: data?.to_date,
@@ -203,54 +150,6 @@ const financeSlice = createSlice({
                 state.message = action.payload
             })
 
-            .addCase(fetchBudgetCaps.pending, (state) => {
-                state.status = 'loading';
-                state.error = null
-            })
-            .addCase(fetchBudgetCaps.fulfilled, (state, action) => {
-                state.status = 'idle';
-                state.budgetCaps = action.payload
-            })
-            .addCase(fetchBudgetCaps.rejected, (state, action) => {
-                state.status = 'error';
-                state.error = action.error.message || "Unable to load budget caps"
-            })
-
-            .addCase(fetchActiveBudgetCap.fulfilled, (state, action) => {
-                state.activeBudgetCap = action.payload
-            })
-
-            .addCase(createBudgetCap.pending, (state) => {
-                state.status = 'loading';
-                state.error = null
-            })
-            .addCase(createBudgetCap.fulfilled, (state, action) => {
-                state.status = 'idle';
-                state.message = action.payload
-            })
-            .addCase(createBudgetCap.rejected, (state, action: any) => {
-                state.status = 'error';
-                state.error = action.payload || "Unable to create budget cap"
-            })
-
-            .addCase(updateBudgetCap.pending, (state) => {
-                state.status = 'loading';
-                state.error = null
-            })
-            .addCase(updateBudgetCap.fulfilled, (state, action) => {
-                state.status = 'idle';
-                state.message = action.payload
-            })
-            .addCase(updateBudgetCap.rejected, (state, action: any) => {
-                state.status = 'error';
-                state.error = action.payload || "Unable to update budget cap"
-            })
-
-            .addCase(deleteBudgetCap.fulfilled, (state, action) => {
-                state.status = 'idle';
-                state.message = action.payload
-            })
-
             .addCase(createFinancePayment.pending, (state) => {
                 state.status = 'loading';
                 state.error = null
@@ -262,19 +161,6 @@ const financeSlice = createSlice({
             .addCase(createFinancePayment.rejected, (state, action) => {
                 state.status = 'error';
                 state.error = action.error.message || "Unable to record payment"
-            })
-
-            .addCase(createFinanceReceipt.pending, (state) => {
-                state.status = 'loading';
-                state.error = null
-            })
-            .addCase(createFinanceReceipt.fulfilled, (state, action) => {
-                state.status = 'idle';
-                state.message = action.payload?.message
-            })
-            .addCase(createFinanceReceipt.rejected, (state, action) => {
-                state.status = 'error';
-                state.error = action.error.message || "Unable to record receipt"
             })
 
             .addCase(fetchFinanceTransactions.pending, (state) => {

@@ -3,8 +3,9 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
-import { ReactNode } from 'react';
+import { ReactNode, useEffect } from 'react';
 import { v2Colors, v2Fonts, v2Shadows } from '../theme';
+import { markRightDrawerClosed, markRightDrawerOpen } from '../../hooks/rightDrawerOpenState';
 
 // Right-side slide-in popup lifted from ui-design-concept.html's .drawer / .drawer-head /
 // .drawer-body / .drawer-foot classes. Used in place of a centered Dialog for
@@ -19,6 +20,13 @@ export default function V2Drawer(props: {
   disableBackdropClose?: boolean;
 }) {
   const { open, onClose, title, children, actions, width = 440, disableBackdropClose } = props;
+
+  useEffect(() => {
+    if (open) {
+      markRightDrawerOpen();
+      return () => markRightDrawerClosed();
+    }
+  }, [open]);
 
   return (
     <Drawer
