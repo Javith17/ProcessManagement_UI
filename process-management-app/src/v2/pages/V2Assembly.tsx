@@ -161,7 +161,7 @@ export default function V2Assembly() {
           <p style={{ textAlign: 'center', color: v2Colors.primary, cursor: 'pointer', fontWeight: 600, fontSize: '12.5px' }} onClick={() => {
             setImageDialog({
               isOpen: true,
-              imageUrl: `http://localhost:3000/machine/viewImage/${row?.row?.original?.part_name ? 'part' : 'bought_out'}/${row?.row?.original?.part_id ? row?.row?.original?.part_id : row?.row?.original?.bought_out_id}`,
+              imageUrl: `${process.env.REACT_APP_API_BASE_URL}/machine/viewImage/${row?.row?.original?.part_name ? 'part' : 'bought_out'}/${row?.row?.original?.part_id ? row?.row?.original?.part_id : row?.row?.original?.bought_out_id}`,
               name: row?.row?.original?.part_name ? row?.row?.original?.part_name : row?.row?.original?.bought_out_name
             })
           }}>View Image</p>

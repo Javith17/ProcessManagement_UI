@@ -1,6 +1,5 @@
 // Jenkinsfile for ProcessManagement_UI
-// Place at the ROOT of https://github.com/Javith17/ProcessManagement_UI
-// (next to the process-management-app folder, not inside it).
+// Keep at process-management-app/Jenkinsfile. In the Jenkins job, set Script Path to that.
 // Runs on every push to main (GitHub webhook) and deploys on the same VPS.
 
 pipeline {
@@ -12,7 +11,7 @@ pipeline {
     }
 
     environment {
-        DEPLOY_USER = 'root'         // the Linux user that owns the UI clone / nginx web root
+        DEPLOY_USER = 'deploy'       // the Linux user that owns the clone and the web folder
     }
 
     options {
@@ -34,6 +33,6 @@ pipeline {
 
     post {
         success { echo "UI deployed: ${env.GIT_COMMIT}" }
-        failure { echo 'UI deploy FAILED. The live site was not touched unless the failure happened during the publish step.' }
+        failure { echo 'UI deploy FAILED. The log above says which version is live.' }
     }
 }
