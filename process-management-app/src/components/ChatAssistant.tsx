@@ -3,6 +3,10 @@ import ChatIcon from '@mui/icons-material/Chat';
 import CloseIcon from '@mui/icons-material/Close';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import SendIcon from '@mui/icons-material/Send';
+import MicIcon from '@mui/icons-material/Mic';
+import MicOffIcon from '@mui/icons-material/MicOff';
+import VolumeUpIcon from '@mui/icons-material/VolumeUp';
+import VolumeOffIcon from '@mui/icons-material/VolumeOff';
 import { useEffect, useRef, useState } from 'react';
 import axiosInstance from '../api/axiosInstance';
 import { getPermissionScreens } from '../utils/Permissions';
@@ -10,6 +14,20 @@ import { useIsAnyRightDrawerOpen } from '../hooks/rightDrawerOpenState';
 import ChatAnswer from './ChatAnswer';
 
 type Message = { role: 'user' | 'assistant', content: string, failed?: boolean }
+
+// Strips the markdown ChatAnswer renders so speech synthesis doesn't read out
+// table pipes, dashes or asterisks.
+const toSpeech = (text: string) =>
+    text
+        .split('\n')
+        .filter((line) => !/^\s*\|?[\s:|-]+\|?\s*$/.test(line) || !line.includes('-'))
+        .map((line) => line.trim().startsWith('|') ? line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim()).join(', ') : line)
+        .join('. ')
+        .replace(/\*\*/g, '')
+        .replace(/^#+\s+/gm, '')
+        .replace(/^\s*[-*•]\s+/gm, '')
+        .replace(/^\s*\d+[.)]\s+/gm, '')
+        .trim()
 
 // Starter questions, shown only to users whose role has the matching screen
 const starters: { screens: string[], question: string }[] = [
@@ -28,9 +46,16 @@ export default function ChatAssistant() {
     const [messages, setMessages] = useState<Message[]>([])
     const [input, setInput] = useState('')
     const [loading, setLoading] = useState(false)
+    const [listening, setListening] = useState(false)
+    const [speechEnabled, setSpeechEnabled] = useState(true)
     const conversation = useRef(0) // changes on clear, so a late answer isn't added to a new chat
     const listRef = useRef<HTMLDivElement>(null)
     const inputRef = useRef<HTMLInputElement>(null)
+    const recognitionRef = useRef<any>(null)
+    // Browser speech-to-text: dictated words only replace the input field, the user
+    // still reviews/edits and hits Send before anything reaches the API.
+    const SpeechRecognitionAPI = typeof window !== 'undefined' && ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition)
+    const speechSynthesisSupported = typeof window !== 'undefined' && !!window.speechSynthesis
     // A V2Drawer's footer actions (e.g. Save/Cancel) sit in the same bottom-right
     // corner as this component's own fixed position, so it stays out of the way
     // entirely while any right-side drawer is open.
@@ -60,6 +85,10 @@ export default function ChatAssistant() {
                 { headers: { Authorization: 'Bearer ' + token }, timeout: 60000 })
             if (current !== conversation.current) return
             setMessages((m) => [...m, { role: 'assistant', content: response.data.answer }])
+            if (speechEnabled && speechSynthesisSupported) {
+                window.speechSynthesis.cancel()
+                window.speechSynthesis.speak(new SpeechSynthesisUtterance(toSpeech(response.data.answer)))
+            }
         } catch (err: any) {
             if (current !== conversation.current) return
             const reason = err?.response?.data?.error
@@ -80,7 +109,39 @@ export default function ChatAssistant() {
         conversation.current++
         setMessages([])
         setLoading(false)
+        if (speechSynthesisSupported) window.speechSynthesis.cancel()
     }
+
+    const toggleSpeech = () => {
+        if (speechEnabled && speechSynthesisSupported) window.speechSynthesis.cancel()
+        setSpeechEnabled((v) => !v)
+    }
+
+    const toggleListening = () => {
+        if (!SpeechRecognitionAPI) return
+        if (listening) {
+            recognitionRef.current?.stop()
+            return
+        }
+        const recognition = new SpeechRecognitionAPI()
+        recognition.lang = 'en-US'
+        recognition.interimResults = false
+        recognition.maxAlternatives = 1
+        recognition.onresult = (event: any) => {
+            const transcript = Array.from(event.results).map((r: any) => r[0].transcript).join(' ')
+            setInput((prev) => (prev ? prev.trim() + ' ' : '') + transcript.trim())
+        }
+        recognition.onerror = () => setListening(false)
+        recognition.onend = () => setListening(false)
+        recognitionRef.current = recognition
+        setListening(true)
+        recognition.start()
+    }
+
+    useEffect(() => () => {
+        recognitionRef.current?.stop()
+        if (speechSynthesisSupported) window.speechSynthesis.cancel()
+    }, [])
 
     if (rightDrawerOpen) {
         return null
@@ -112,7 +173,14 @@ export default function ChatAssistant() {
                     <Tooltip title="Clear chat">
                         <IconButton size="small" aria-label="Clear chat" onClick={clear} sx={{ color: 'white' }}><DeleteOutlineIcon fontSize="small" /></IconButton>
                     </Tooltip>}
-                <IconButton size="small" aria-label="Close assistant" onClick={() => setOpen(false)} sx={{ color: 'white' }}><CloseIcon fontSize="small" /></IconButton>
+                {speechSynthesisSupported &&
+                    <Tooltip title={speechEnabled ? 'Mute spoken replies' : 'Read replies aloud'}>
+                        <IconButton size="small" aria-label={speechEnabled ? 'Mute spoken replies' : 'Read replies aloud'}
+                            onClick={toggleSpeech} sx={{ color: 'white' }}>
+                            {speechEnabled ? <VolumeUpIcon fontSize="small" /> : <VolumeOffIcon fontSize="small" />}
+                        </IconButton>
+                    </Tooltip>}
+                <IconButton size="small" aria-label="Close assistant" onClick={() => { setOpen(false); if (speechSynthesisSupported) window.speechSynthesis.cancel() }} sx={{ color: 'white' }}><CloseIcon fontSize="small" /></IconButton>
             </Box>
 
             <Box ref={listRef} aria-live="polite" sx={{ flexGrow: 1, overflowY: 'auto', p: 2, backgroundColor: '#f7f8fa' }}>
@@ -144,12 +212,19 @@ export default function ChatAssistant() {
 
             <Box component="form" onSubmit={(e: any) => { e.preventDefault(); send(input) }}
                 sx={{ display: 'flex', alignItems: 'flex-end', gap: 1, p: 1.5, borderTop: '1px solid #dbe0e5' }}>
-                <TextField fullWidth multiline maxRows={4} size="small" autoFocus placeholder="Ask a question"
+                <TextField fullWidth multiline maxRows={4} size="small" autoFocus placeholder={listening ? 'Listening…' : 'Ask a question'}
                     value={input} inputRef={inputRef} onChange={(e) => setInput(e.target.value)}
                     inputProps={{ maxLength: 1000, 'aria-label': 'Your question' }}
                     onKeyDown={(e) => {
                         if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(input) }
                     }} />
+                {SpeechRecognitionAPI &&
+                    <Tooltip title={listening ? 'Stop recording' : 'Speak your question'}>
+                        <IconButton color={listening ? 'error' : 'default'} aria-label={listening ? 'Stop recording' : 'Speak your question'}
+                            onClick={toggleListening} disabled={loading}>
+                            {listening ? <MicOffIcon /> : <MicIcon />}
+                        </IconButton>
+                    </Tooltip>}
                 <IconButton type="submit" color="primary" aria-label="Send" disabled={!input.trim() || loading}><SendIcon /></IconButton>
             </Box>
         </Paper>
